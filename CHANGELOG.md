@@ -1,5 +1,13 @@
 # Change Log
 
+## [0.0.63] - 2026-11-15
+### Features:
+- Added Mac App Store build
+- Added a Usage Analytics switch in Application Settings (for MAS)
+
+### Improvements:
+- Updated About window and added a Privacy Policy link
+
 ## [0.0.62] - 2026-11-14
 ### Features:
 - Added a Toolbar tab in Settings to show or hide individual tools and entire tool groups
