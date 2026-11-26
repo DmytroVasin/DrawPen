@@ -998,6 +998,7 @@ ipcMain.handle('get_configuration', () => {
     drawing_monitor:                          store.get('drawing_monitor'),
     app_icon_color:                           store.get('app_icon_color'),
     launch_on_login:                          store.get('launch_on_login'),
+    show_analytics_setting:                   isMas || isDevelopment,
     analytics_enabled:                        store.get('analytics_enabled'),
     starts_hidden:                            store.get('starts_hidden'),
     clear_drawings_on_hide:                   store.get('clear_drawings_on_hide'),

@@ -837,19 +837,23 @@ const Settings = (config) => {
                   </div>
                 </div>
 
-                <div className="settings-item">
-                  <div className="settings-item-info">
-                    <div className="settings-item-title">Usage Analytics</div>
-                    <div className="settings-item-description">Share usage and system information to help improve the app</div>
-                  </div>
+                {
+                  config.show_analytics_setting && (
+                    <div className="settings-item">
+                      <div className="settings-item-info">
+                        <div className="settings-item-title">Usage Analytics</div>
+                        <div className="settings-item-description">Share usage and system information to help improve the app</div>
+                      </div>
 
-                  <div className="settings-item-control">
-                    <div
-                      className={`toggle ${analyticsEnabled ? 'active' : ''}`}
-                      onClick={toggleAnalytics}
-                    ></div>
-                  </div>
-                </div>
+                      <div className="settings-item-control">
+                        <div
+                          className={`toggle ${analyticsEnabled ? 'active' : ''}`}
+                          onClick={toggleAnalytics}
+                        ></div>
+                      </div>
+                    </div>
+                  )
+                }
 
                 <div className="settings-item">
                   <div className="settings-item-info">
