@@ -1434,17 +1434,9 @@ const Application = (settings) => {
   };
 
   const updatePenStrokeEnd = (figure, { x, y }) => {
-    if (figure.points.length === 1) {
-      figure.points = [...figure.points, [...figure.points[0]]];
-    }
+    const endIndex = Math.max(1, figure.points.length - 1);
 
-    const fromPoint = figure.points.at(-2);
-    const toPoint = figure.points.at(-1);
-
-    const result = applySoftSnap(fromPoint[0], fromPoint[1], x, y);
-
-    toPoint[0] = result.x;
-    toPoint[1] = result.y;
+    figure.points[endIndex] = [x, y];
   };
 
   // Straight segment at any angle (no snapping) from the point where Shift was pressed.
