@@ -540,24 +540,34 @@ const isSegmentIntersectCircle = (segmentPoints, center, radius) => {
 }
 
 const isSegmentTouchCurve = (segmentPoints, figure) => {
-  const { points } = figure
-  const [eraseAtX, eraseAtY] = segmentPoints.at(-1);
+  const { points, type, widthIndex } = figure
+  const widthInfo = widthList[widthIndex]
 
-  const tolerance = 10
+  let strokeWidth = widthInfo.pen_fixed_width
+  if (type === 'brush' && figure.colorIndex !== 0) { // Rainbow Brush draws with a fixed width.
+    strokeWidth = widthInfo.pen_pressure_width
+  } else if (type === 'highlighter') {
+    strokeWidth = widthInfo.highlighter_width
+  }
 
-  if (points.length < 2) {
+  const baseTolerance = 5;
+  const tolerance = baseTolerance + strokeWidth / 2
+  const eraserSegment = segmentPoints.slice(-2);
+
+  if (points.length === 1) {
     const [pointX, pointY] = points[0];
-
-    const distance = Math.hypot(eraseAtX - pointX, eraseAtY - pointY);
+    const distance = pointToSegmentDistance(pointX, pointY, eraserSegment[0], eraserSegment.at(-1));
 
     return distance <= tolerance
   }
 
-  if (isOnCurve(eraseAtX, eraseAtY, points, tolerance)) {
-    return true
+  for (const [eraseAtX, eraseAtY] of eraserSegment) {
+    if (isOnCurve(eraseAtX, eraseAtY, points, tolerance)) {
+      return true
+    }
   }
 
-  return isSegmentIntersectCurve(segmentPoints, points)
+  return isSegmentIntersectCurve(eraserSegment, points)
 }
 
 const isSegmentTouchLine = (segmentPoints, figure) => {
