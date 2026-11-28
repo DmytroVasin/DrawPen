@@ -36,7 +36,6 @@ export const getLazyPoints = (points, options = {}) => {
     enabled: true,
     radius: radius,
     initialPoint: { x: startPoint[0], y: startPoint[1] },
-    friction: 0.2,
   });
 
   let lazyPoints = [startPoint]
@@ -120,7 +119,7 @@ export function getPointsWithStraightSegment(points, anchorIndex, { x, y }) {
   const dx = x - anchorX;
   const dy = y - anchorY;
 
-  const steps = Math.ceil(Math.hypot(dx, dy) / 2); // 2 => space between points
+  const steps = Math.ceil(Math.hypot(dx, dy) / 8); // Maximum spacing between points in pixels
 
   if (steps === 0) {
     return pointsThroughAnchor;
@@ -306,7 +305,7 @@ export const segmentsIntersect = (p1, p2, q1, q2) => {
   const o3 = cross(q1, q2, p1);
   const o4 = cross(q1, q2, p2);
 
-  return (o1 * o2 < 0) && (o3 * o4 < 0);
+  return (o1 * o2 <= 0) && (o3 * o4 < 0);
 }
 
 export function applySoftSnap(startX, startY, x, y) {
