@@ -30,7 +30,6 @@ export const getLazyPoints = (points, options = {}) => {
   const radius = Math.min(options.size / 2, 6)
 
   const startPoint = points[0]
-  if (startPoint === undefined) return points
 
   const lazy = new LazyBrush({
     enabled: true,

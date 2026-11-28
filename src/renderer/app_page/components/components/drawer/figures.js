@@ -217,6 +217,21 @@ const drawLazyRainbowLine = (ctx, figure, updateRainbowColorDeg, width, options)
   const lazyPoints = getLazyPoints(points, { size: width, isDone: options.isDone })
   let colorDeg = rainbowColorDeg
 
+  if (lazyPoints.length === 1) {
+    const [x, y] = lazyPoints[0];
+
+    ctx.beginPath();
+    ctx.arc(x, y, width / 2, 0, Math.PI * 2);
+
+    if (erased) {
+      ctx.fillStyle = erasedFigureColor
+    } else {
+      ctx.fillStyle = hslColor(colorDeg);
+    }
+
+    ctx.fill();
+  }
+
   lazyPoints.forEach((point, index) => {
     if (index === 0) return;
 
