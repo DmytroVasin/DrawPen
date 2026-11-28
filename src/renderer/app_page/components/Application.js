@@ -13,6 +13,7 @@ import Whiteboard from './components/Whiteboard.js';
 import ZoomLayer from './components/ZoomLayer.js';
 import ZoomBackground from './components/ZoomBackground.js';
 import {
+  getPointsWithStraightSegment,
   filterClosePoints,
   getMouseCoordinates,
   distanceBetweenPoints,
@@ -234,6 +235,7 @@ const Application = (settings) => {
   }, [toolbarOptions, toolbarLastActiveBrush, toolbarLastActiveFigure]);
 
   const drawingInProgressRef = useRef(false);
+  const straightSegmentAnchorIndexRef = useRef(null);
   useLayoutEffect(() => {
     drawingInProgressRef.current = isDrawing || isActiveFigureMoving();
   }, [isDrawing, activeFigureInfo]);
@@ -734,6 +736,7 @@ const Application = (settings) => {
     const eventCode = (event.code || '').toUpperCase();
 
     if (eventKey === 'SHIFT') {
+      straightSegmentAnchorIndexRef.current = null;
       setIsShiftPressed(false);
     }
 
@@ -743,6 +746,8 @@ const Application = (settings) => {
   }, []);
 
   const handleWindowBlur = useCallback(() => {
+    straightSegmentAnchorIndexRef.current = null;
+
     setIsShiftPressed(false);
     setIsSpacePressed(false);
   }, []);
@@ -1249,6 +1254,8 @@ const Application = (settings) => {
   }
 
   const handleMouseDown = ({ x, y }) => {
+    straightSegmentAnchorIndexRef.current = null;
+
     // Diactivate text editor
     if (textEditorContainer) {
       setTextEditorContainer({ ...textEditorContainer, isActive: false });
@@ -1409,6 +1416,10 @@ const Application = (settings) => {
       ratio: 1,
     };
 
+    if (['brush', 'pen', 'fadepen', 'highlighter'].includes(activeTool)) {
+      newFigure.isDone = false;
+    }
+
     if (twoPointShapeList.includes(newFigure.type)) {
       newFigure.points.push([x, y]);
     }
@@ -1429,10 +1440,14 @@ const Application = (settings) => {
     setIsDrawing(true);
   };
 
-  const updatePenStrokeEnd = (figure, { x, y }) => {
-    const endIndex = Math.max(1, figure.points.length - 1);
+  const updateStraightSegment = (points, endPoint) => {
+    if (straightSegmentAnchorIndexRef.current === null) {
+      straightSegmentAnchorIndexRef.current = points.length - 1;
+    }
 
-    figure.points[endIndex] = [x, y];
+    const anchorIndex = straightSegmentAnchorIndexRef.current
+
+    return getPointsWithStraightSegment(points, anchorIndex, endPoint);
   };
 
   const handleMouseMove = ({ x, y }) => {
@@ -1478,7 +1493,7 @@ const Application = (settings) => {
         const currentFadeFigure = allFadeFigures.at(-1);
 
         if (isShiftPressed) {
-          updatePenStrokeEnd(currentFadeFigure, { x, y });
+          currentFadeFigure.points = updateStraightSegment(currentFadeFigure.points, { x, y });
         } else {
           currentFadeFigure.points = [...currentFadeFigure.points, [x, y]];
         }
@@ -1491,7 +1506,7 @@ const Application = (settings) => {
         const currentFigure = allFigures.at(-1);
 
         if (isShiftPressed) {
-          updatePenStrokeEnd(currentFigure, { x, y });
+          currentFigure.points = updateStraightSegment(currentFigure.points, { x, y });
         } else {
           currentFigure.points = [...currentFigure.points, [x, y]];
         }
@@ -1585,8 +1600,12 @@ const Application = (settings) => {
       if (activeTool === 'highlighter') {
         const currentFigure = allFigures.at(-1);
 
+        currentFigure.isDone = true;
+
         setUndoStackFigures(prevUndoStack => [...prevUndoStack, { type: 'add', figures: [currentFigure] }]);
         setRedoStackFigures([]);
+
+        setAllFigures([...allFigures]);
       }
 
       if (activeTool === 'stamp') {
@@ -1601,10 +1620,12 @@ const Application = (settings) => {
       }
 
       if (activeTool === 'fadepen') {
-        const currentFigure = allFadeFigures.at(-1);
+        const currentFadeFigure = allFadeFigures.at(-1);
 
-        if (penSmoothing && !colorList[currentFigure.colorIndex].isRainbow) {
-          currentFigure.points = [...filterClosePoints(currentFigure.points, currentFigure.widthIndex)];
+        currentFadeFigure.isDone = true;
+
+        if (penSmoothing && !colorList[currentFadeFigure.colorIndex].isRainbow) {
+          currentFadeFigure.points = [...filterClosePoints(currentFadeFigure.points, currentFadeFigure.widthIndex)];
         }
 
         setFadeFigures([...allFadeFigures]);
@@ -1613,6 +1634,8 @@ const Application = (settings) => {
 
       if (['brush', 'pen'].includes(activeTool)) {
         const currentFigure = allFigures.at(-1);
+
+        currentFigure.isDone = true;
 
         if (penSmoothing && !colorList[currentFigure.colorIndex].isRainbow) {
           currentFigure.points = [...filterClosePoints(currentFigure.points, currentFigure.widthIndex)];

@@ -30,8 +30,6 @@ export const getLazyPoints = (points, options = {}) => {
   const radius = Math.min(options.size / 2, 6)
 
   const startPoint = points[0]
-  let lazyPoints = [startPoint]
-
   if (startPoint === undefined) return points
 
   const lazy = new LazyBrush({
@@ -41,10 +39,14 @@ export const getLazyPoints = (points, options = {}) => {
     friction: 0.2,
   });
 
+  let lazyPoints = [startPoint]
+
   points.forEach((point, index) => {
     if (index === 0) return;
 
-    lazy.update({ x: point[0], y: point[1] })
+    const drawToLastPoint = options.isDone && index === points.length - 1
+
+    lazy.update({ x: point[0], y: point[1] }, { both: drawToLastPoint })
 
     if (lazy.brushHasMoved()) {
       const brush = lazy.getBrushCoordinates()
@@ -109,6 +111,28 @@ export const getMouseCoordinates = (event) => {
     x: event.nativeEvent.pageX,
     y: event.nativeEvent.pageY,
   };
+}
+
+export function getPointsWithStraightSegment(points, anchorIndex, { x, y }) {
+  const pointsThroughAnchor = points.slice(0, anchorIndex + 1);
+  const [anchorX, anchorY] = points[anchorIndex];
+
+  const dx = x - anchorX;
+  const dy = y - anchorY;
+
+  const steps = Math.ceil(Math.hypot(dx, dy) / 2); // 2 => space between points
+
+  if (steps === 0) {
+    return pointsThroughAnchor;
+  }
+
+  const straightSegmentPoints = [];
+  for (let step = 1; step < steps; step++) {
+    const progress = step / steps;
+    straightSegmentPoints.push([anchorX + dx * progress, anchorY + dy * progress]);
+  }
+
+  return [...pointsThroughAnchor, ...straightSegmentPoints, [x, y]];
 }
 
 // Remove points that are too close to each other

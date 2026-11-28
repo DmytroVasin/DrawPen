@@ -155,9 +155,9 @@ export const getCursorColor = (colorList, colorIndex, rainbowColorDeg) => {
   return colorInfo.color
 }
 
-export const drawPen = (ctx, figure, colorList, options = {}) => {
+export const drawPen = (ctx, figure, colorList, options) => {
   const { points, colorIndex, widthIndex } = figure;
-  const { fadeOpacity = 1 } = options;
+  const { isDone, fadeOpacity = 1 } = options;
 
   const colorInfo = colorList[colorIndex]
   const widthInfo = widthList[widthIndex]
@@ -171,14 +171,14 @@ export const drawPen = (ctx, figure, colorList, options = {}) => {
   }
 
   const strokeOptions = {
-    size: widthInfo.pen_pressure_width
+    size: widthInfo.pen_pressure_width,
+    last: isDone,
   };
 
   if (penVariantList.includes(figure.type)) {
     strokeOptions.size = widthInfo.pen_fixed_width;
     strokeOptions.simulatePressure = false;
     strokeOptions.thinning = 0.0;
-    strokeOptions.last = true;
   }
 
   const path2DData = getPerfectPath2D(points, strokeOptions);
@@ -187,15 +187,16 @@ export const drawPen = (ctx, figure, colorList, options = {}) => {
   ctx.fill(path2DData);
 }
 
-export const drawRainbowPen = (ctx, offscreenCanvas, figure, updateRainbowColorDeg, fadeOpacity = 1) => {
+export const drawRainbowPen = (ctx, offscreenCanvas, figure, updateRainbowColorDeg, options) => {
   const { widthIndex } = figure;
+  const { fadeOpacity = 1 } = options;
 
   const offCtx = offscreenCanvas.getContext('2d');
   offCtx.clearRect(0, 0, offscreenCanvas.width, offscreenCanvas.height);
 
   const widthInfo = widthList[widthIndex]
 
-  drawLazyRainbowLine(offCtx, figure, updateRainbowColorDeg, widthInfo.pen_fixed_width)
+  drawLazyRainbowLine(offCtx, figure, updateRainbowColorDeg, widthInfo.pen_fixed_width, options)
 
   let alpha = fadeOpacity;
 
@@ -210,10 +211,10 @@ export const drawRainbowPen = (ctx, offscreenCanvas, figure, updateRainbowColorD
   ctx.restore();
 }
 
-const drawLazyRainbowLine = (ctx, figure, updateRainbowColorDeg, width) => {
+const drawLazyRainbowLine = (ctx, figure, updateRainbowColorDeg, width, options) => {
   const { points, rainbowColorDeg, erased } = figure;
 
-  const lazyPoints = getLazyPoints(points, { size: width })
+  const lazyPoints = getLazyPoints(points, { size: width, isDone: options.isDone })
   let colorDeg = rainbowColorDeg
 
   lazyPoints.forEach((point, index) => {
@@ -251,7 +252,7 @@ const drawLazyRainbowLine = (ctx, figure, updateRainbowColorDeg, width) => {
   updateRainbowColorDeg(colorDeg)
 }
 
-export const drawHighlighter = (ctx, figure, colorList) => {
+export const drawHighlighter = (ctx, figure, colorList, options) => {
   const { points, colorIndex, widthIndex } = figure;
 
   const colorInfo = colorList[colorIndex]
@@ -265,14 +266,15 @@ export const drawHighlighter = (ctx, figure, colorList) => {
   const path2DData = getPerfectPath2D(points, {
     size: widthInfo.highlighter_width,
     simulatePressure: false,
-    thinning: 0.0
+    thinning: 0.0,
+    last: options.isDone,
   });
 
   ctx.fillStyle = highlighterColor;
   ctx.fill(path2DData);
 }
 
-export const drawRainbowHighlighter = (ctx, offscreenCanvas, figure, updateRainbowColorDeg) => {
+export const drawRainbowHighlighter = (ctx, offscreenCanvas, figure, updateRainbowColorDeg, options) => {
   const { widthIndex } = figure;
 
   const offCtx = offscreenCanvas.getContext('2d');
@@ -280,7 +282,7 @@ export const drawRainbowHighlighter = (ctx, offscreenCanvas, figure, updateRainb
 
   const widthInfo = widthList[widthIndex]
 
-  drawLazyRainbowLine(offCtx, figure, updateRainbowColorDeg, widthInfo.highlighter_width);
+  drawLazyRainbowLine(offCtx, figure, updateRainbowColorDeg, widthInfo.highlighter_width, options);
 
   let alpha = highlighterAlpha;
 
