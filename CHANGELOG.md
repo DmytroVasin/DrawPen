@@ -1,5 +1,17 @@
 # Change Log
 
+## [0.0.64] - 2026-11-29
+### Features:
+- Added straight-line drawing while holding Shift for Brush and Highlighter
+
+### Improvements:
+- Removed angle snapping from Shift strokes in Pen and Fade Pen
+- Limited the Usage Analytics switch in Settings to Mac App Store builds
+- Improved erasing near the edges of thick freehand strokes
+
+### Bug Fixes:
+- Fixed missing dots when clicking once with a rainbow drawing tool
+
 ## [0.0.63] - 2026-11-15
 ### Features:
 - Added Mac App Store build
