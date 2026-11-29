@@ -33,29 +33,8 @@ jobs:
           npm install
           npm install -g appdmg@0.6.6
 
-      - name: macOS certificate
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.DEVELOPER_ID_APPLICATION }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_APPLICATION_PASSWORD }}
-        run: |
-          KEY_CHAIN=build.keychain
-          CERTIFICATE_P12=certificate.p12
-          echo $APPLE_CERTIFICATE | base64 --decode > $CERTIFICATE_P12
-          security create-keychain -p actions $KEY_CHAIN
-          security default-keychain -s $KEY_CHAIN
-          security unlock-keychain -p actions $KEY_CHAIN
-          security import $CERTIFICATE_P12 -k $KEY_CHAIN -P $APPLE_CERTIFICATE_PASSWORD -T /usr/bin/codesign;
-          security set-key-partition-list -S apple-tool:,apple: -s -k actions $KEY_CHAIN
-          rm -fr *.p12
-
-      - name: Run Make
-        env:
-          PUBLIC_POSTHOG_KEY: ${{ secrets.PUBLIC_POSTHOG_KEY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          npm run make
+      - name: Build macOS installer
+        run: npm run make_no_sign
 
       - uses: actions/upload-artifact@v7.0.1
         with:
@@ -68,7 +47,9 @@ jobs:
 
     strategy:
       matrix:
-        os: [ubuntu-latest]
+        # Return to ubuntu-latest once our electron-installer-redhat version includes this fix:
+        # https://github.com/electron-userland/electron-installer-redhat/pull/347
+        os: [ubuntu-24.04]
 
     runs-on: ${{ matrix.os }}
 

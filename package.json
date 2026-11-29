@@ -24,6 +24,7 @@
     "package": "electron-forge package",
     "package:mas": "electron-forge package --platform=mas",
     "make": "electron-forge make",
+    "make_no_sign": "electron-forge make . --no-sign",
     "make:mas": "electron-forge make --platform=mas --arch=universal",
     "publish": "electron-forge publish"
   },

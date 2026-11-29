@@ -65,7 +65,9 @@ jobs:
 
     strategy:
       matrix:
-        os: [ubuntu-latest]
+        # Return to ubuntu-latest once our electron-installer-redhat version includes this fix:
+        # https://github.com/electron-userland/electron-installer-redhat/pull/347
+        os: [ubuntu-24.04]
 
     runs-on: ${{ matrix.os }}
 
