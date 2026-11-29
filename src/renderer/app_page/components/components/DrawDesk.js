@@ -89,21 +89,19 @@ const DrawDesk = ({
     ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
 
     allFigures.forEach((figure) => {
-      const { isDone } = figure;
-
       if (['brush', 'pen'].includes(figure.type)) {
         if (colorList[figure.colorIndex].isRainbow) {
-          drawRainbowPen(ctx, offscreenCanvas, figure, updateRainbowColorDeg, { isDone })
+          drawRainbowPen(ctx, offscreenCanvas, figure, updateRainbowColorDeg)
         } else {
-          drawPen(ctx, figure, colorList, { isDone })
+          drawPen(ctx, figure, colorList)
         }
       }
 
       if (figure.type === 'highlighter') {
         if (colorList[figure.colorIndex].isRainbow) {
-          drawRainbowHighlighter(ctx, offscreenCanvas, figure, updateRainbowColorDeg, { isDone })
+          drawRainbowHighlighter(ctx, offscreenCanvas, figure, updateRainbowColorDeg)
         } else {
-          drawHighlighter(ctx, figure, colorList, { isDone })
+          drawHighlighter(ctx, figure, colorList)
         }
       }
 
@@ -178,12 +176,10 @@ const DrawDesk = ({
 
     allFadeFigures.forEach((figure) => {
       if (figure.type === 'fadepen') {
-        const { isDone } = figure;
-
         if (colorList[figure.colorIndex].isRainbow) {
-          drawRainbowPen(ctx, offscreenCanvas, figure, updateRainbowColorDeg, { isDone, fadeOpacity })
+          drawRainbowPen(ctx, offscreenCanvas, figure, updateRainbowColorDeg, { fadeOpacity })
         } else {
-          drawPen(ctx, figure, colorList, { isDone, fadeOpacity })
+          drawPen(ctx, figure, colorList, { fadeOpacity })
         }
       }
     })

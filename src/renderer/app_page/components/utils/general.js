@@ -42,9 +42,7 @@ export const getLazyPoints = (points, options = {}) => {
   points.forEach((point, index) => {
     if (index === 0) return;
 
-    const drawToLastPoint = options.isDone && index === points.length - 1
-
-    lazy.update({ x: point[0], y: point[1] }, { both: drawToLastPoint })
+    lazy.update({ x: point[0], y: point[1] })
 
     if (lazy.brushHasMoved()) {
       const brush = lazy.getBrushCoordinates()

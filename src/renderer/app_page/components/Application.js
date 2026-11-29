@@ -1416,10 +1416,6 @@ const Application = (settings) => {
       ratio: 1,
     };
 
-    if (['brush', 'pen', 'fadepen', 'highlighter'].includes(activeTool)) {
-      newFigure.isDone = false;
-    }
-
     if (twoPointShapeList.includes(newFigure.type)) {
       newFigure.points.push([x, y]);
     }
@@ -1600,12 +1596,8 @@ const Application = (settings) => {
       if (activeTool === 'highlighter') {
         const currentFigure = allFigures.at(-1);
 
-        currentFigure.isDone = true;
-
         setUndoStackFigures(prevUndoStack => [...prevUndoStack, { type: 'add', figures: [currentFigure] }]);
         setRedoStackFigures([]);
-
-        setAllFigures([...allFigures]);
       }
 
       if (activeTool === 'stamp') {
@@ -1622,8 +1614,6 @@ const Application = (settings) => {
       if (activeTool === 'fadepen') {
         const currentFadeFigure = allFadeFigures.at(-1);
 
-        currentFadeFigure.isDone = true;
-
         if (penSmoothing && !colorList[currentFadeFigure.colorIndex].isRainbow) {
           currentFadeFigure.points = [...filterClosePoints(currentFadeFigure.points, currentFadeFigure.widthIndex)];
         }
@@ -1634,8 +1624,6 @@ const Application = (settings) => {
 
       if (['brush', 'pen'].includes(activeTool)) {
         const currentFigure = allFigures.at(-1);
-
-        currentFigure.isDone = true;
 
         if (penSmoothing && !colorList[currentFigure.colorIndex].isRainbow) {
           currentFigure.points = [...filterClosePoints(currentFigure.points, currentFigure.widthIndex)];
