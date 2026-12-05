@@ -2,6 +2,18 @@ import { getStroke } from "perfect-freehand";
 import { LazyBrush } from "lazy-brush";
 import { widthList, SNAP_ANGLE, dotTextMargin, lineHeightMultiplier, minArrowLength, arrowSetup } from '../constants.js'
 
+export const clamp = (value, min, max) => {
+  if (value < min) {
+    value = min;
+  }
+
+  if (value > max) {
+    value = max;
+  }
+
+  return value;
+}
+
 export function getPerfectPath2D(points, strokeOptions) {
   const stroke = getStroke(points, strokeOptions);
 

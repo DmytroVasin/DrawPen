@@ -6,16 +6,10 @@ import { TbLineDashed, TbLineDotted, TbMinus } from 'react-icons/tb';
 import { FaXmark, FaExclamation, FaQuestion, FaCheck } from 'react-icons/fa6';
 import { toolbarViewportMargin, widthList } from '../constants.js';
 import { getFigureBounds } from '../utils/figureDetection.js';
+import { clamp } from '../utils/general.js';
 
 const strokeStyleFigureTypes = ['flat_arrow', 'rectangle', 'diamond', 'oval', 'line'];
 const edgeStyleFigureTypes = ['rectangle', 'diamond'];
-
-const clamp = (value, min, max) => {
-  return Math.min(
-    Math.max(value, min),
-    Math.max(min, max),
-  );
-};
 
 const getWidthTitle = (figureType) => {
   switch (figureType) {
@@ -115,7 +109,7 @@ const FigureToolbar = ({
       maxTop = bottomBoundary - toolbarHeight - submenuHeight;
     }
 
-    const clampedTop = clamp(preferredTop, minTop, maxTop);
+    const clampedTop = clamp(preferredTop, minTop, Math.max(minTop, maxTop));
 
     const figureCenterX = (figureBounds.left + figureBounds.right) / 2;
     const centeredLeft = figureCenterX - toolbarWidth / 2;
@@ -123,7 +117,7 @@ const FigureToolbar = ({
     const minLeft = toolbarViewportMargin;
     const maxLeft = window.innerWidth - toolbarViewportMargin - toolbarWidth;
 
-    const clampedLeft = clamp(centeredLeft, minLeft, maxLeft);
+    const clampedLeft = clamp(centeredLeft, minLeft, Math.max(minLeft, maxLeft));
 
     setPosition({
       top: clampedTop,

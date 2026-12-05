@@ -1,4 +1,5 @@
 import { toolbarViewportMargin } from "../constants.js";
+import { clamp } from "./general.js";
 
 const STICKY_DISTANCE = 15;
 
@@ -23,15 +24,6 @@ export const snapToEdge = (x, y, viewport) => {
   };
 };
 
-const clamp = (value, min, max) => {
-  const clamped = Math.min(
-    Math.max(value, min),
-    Math.max(min, max),
-  );
-
-  return Math.trunc(clamped);
-};
-
 export const fitPositionToViewport = (position, tail, isReversed, viewport) => {
   const margin = toolbarViewportMargin;
   const maxToolbarX = viewport.width - margin - TOOLBAR_MODE_SWITCHER_WIDTH;
@@ -43,9 +35,12 @@ export const fitPositionToViewport = (position, tail, isReversed, viewport) => {
   const maxY = maxToolbarY - (isReversed ? 0 : tail.height);
 
   // If the whole panel is larger than the viewport, keep the main button visible.
+  const x = minX <= maxX ? clamp(position.x, minX, maxX) : clamp(position.x, margin, Math.max(margin, maxToolbarX));
+  const y = minY <= maxY ? clamp(position.y, minY, maxY) : clamp(position.y, margin, Math.max(margin, maxToolbarY));
+
   return {
-    x: minX <= maxX ? clamp(position.x, minX, maxX) : clamp(position.x, margin, maxToolbarX),
-    y: minY <= maxY ? clamp(position.y, minY, maxY) : clamp(position.y, margin, maxToolbarY),
+    x: Math.trunc(x),
+    y: Math.trunc(y),
   };
 };
 

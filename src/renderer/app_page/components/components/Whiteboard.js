@@ -5,6 +5,7 @@ import { LuSettings } from 'react-icons/lu';
 import WhiteboardResizeFrame from './WhiteboardResizeFrame.js';
 import WhiteboardSidebar from './WhiteboardSidebar.js';
 import { minWhiteboardWidth, minWhiteboardHeight } from '../constants.js';
+import { clamp } from '../utils/general.js';
 
 const getViewportSize = () => ({
   width: Math.max(1, window.innerWidth),
@@ -12,7 +13,6 @@ const getViewportSize = () => ({
 });
 
 const clampLayout = (layout, viewportSize) => {
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const round = (value) => Number(value.toFixed(2));
 
   const widthPx = (layout.width / 100) * viewportSize.width;
@@ -32,25 +32,31 @@ const clampLayout = (layout, viewportSize) => {
   };
 };
 
-const resizeLayout = (layout, handle, deltaX, deltaY) => {
+const resizeLayout = (layout, handle, deltaX, deltaY, viewportSize) => {
   const nextLayout = { ...layout };
 
+  const minWidth = (minWhiteboardWidth / viewportSize.width) * 100;
+  const minHeight = (minWhiteboardHeight / viewportSize.height) * 100;
+
+  const right = layout.x + layout.width;
+  const bottom = layout.y + layout.height;
+
   if (handle.includes('w')) {
-    nextLayout.x += deltaX;
-    nextLayout.width -= deltaX;
+    nextLayout.width = clamp(layout.width - deltaX, minWidth, right);
+    nextLayout.x = right - nextLayout.width;
   }
 
   if (handle.includes('e')) {
-    nextLayout.width += deltaX;
+    nextLayout.width = clamp(layout.width + deltaX, minWidth, 100 - layout.x);
   }
 
   if (handle.includes('n')) {
-    nextLayout.y += deltaY;
-    nextLayout.height -= deltaY;
+    nextLayout.height = clamp(layout.height - deltaY, minHeight, bottom);
+    nextLayout.y = bottom - nextLayout.height;
   }
 
   if (handle.includes('s')) {
-    nextLayout.height += deltaY;
+    nextLayout.height = clamp(layout.height + deltaY, minHeight, 100 - layout.y);
   }
 
   return nextLayout;
@@ -143,7 +149,7 @@ const Whiteboard = ({
 
     const nextLayout = interaction.type === 'move'
       ? moveLayout(interaction.startLayout, deltaX, deltaY)
-      : resizeLayout(interaction.startLayout, interaction.handle, deltaX, deltaY);
+      : resizeLayout(interaction.startLayout, interaction.handle, deltaX, deltaY, viewportSize);
 
     updateLayout(nextLayout, false);
   }, [updateLayout, viewportSize]);
