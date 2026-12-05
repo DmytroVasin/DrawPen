@@ -1,6 +1,5 @@
-const webpack = require('webpack');
-const path = require('path');
-const CopyWebpackPlugin = require("copy-webpack-plugin");
+import path from 'node:path';
+import CopyWebpackPlugin from 'copy-webpack-plugin';
 
 const rules = [
   {
@@ -27,7 +26,7 @@ function inDev() {
   return process.env.NODE_ENV == 'development';
 }
 
-const copyPlugins = [
+const plugins = [
   new CopyWebpackPlugin({
     patterns: [
       {
@@ -38,12 +37,7 @@ const copyPlugins = [
   })
 ];
 
-const plugins = [
-  ...(inDev() ? [new webpack.HotModuleReplacementPlugin()] : []),
-  ...copyPlugins,
-];
-
-module.exports = {
+export default {
   module: {
     rules,
   },

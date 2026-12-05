@@ -50,7 +50,7 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -s -k actions $KEY_CHAIN
           rm -fr *.p12
 
-      - name: Run Publish
+      - name: Run Release
         env:
           PUBLIC_POSTHOG_KEY: ${{ secrets.PUBLIC_POSTHOG_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -58,7 +58,7 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          npm run publish
+          npm run release
 
   linux:
     name: Build for Linux
@@ -86,11 +86,11 @@ jobs:
       # sudo apt install libx11-dev libxtst-dev libwayland-dev libxkbcommon-dev
       - run: npm install
 
-      - name: Run Publish
+      - name: Run Release
         env:
           PUBLIC_POSTHOG_KEY: ${{ secrets.PUBLIC_POSTHOG_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run publish
+        run: npm run release
 
   windows:
     name: Build for Windows
@@ -117,8 +117,8 @@ jobs:
 
       - run: npm install
 
-      - name: Run Publish
+      - name: Run Release
         env:
           PUBLIC_POSTHOG_KEY: ${{ secrets.PUBLIC_POSTHOG_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run publish
+        run: npm run release

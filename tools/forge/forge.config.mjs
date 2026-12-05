@@ -1,7 +1,7 @@
-require('dotenv').config();
+import 'dotenv/config';
 
-const path = require('path');
-const packageJson = require('./../../package.json');
+import path from 'node:path';
+import packageJson from '../../package.json' with { type: 'json' };
 const rootDir = process.cwd();
 
 const isMasBuild = process.argv.includes('--platform=mas');
@@ -25,7 +25,7 @@ const signingConfig = isMasBuild
       provisioningProfile: masProvisioningProfile,
       continueOnError: false,
       optionsForFile: (filePath) => ({
-        entitlements: path.join(__dirname, filePath.includes('.app/')
+        entitlements: path.join(import.meta.dirname, filePath.includes('.app/')
           ? 'entitlements.mas.inherit.plist'
           : 'entitlements.mas.plist'),
         hardenedRuntime: false,
@@ -42,7 +42,7 @@ const signingConfig = isMasBuild
     },
   };
 
-module.exports = {
+export default {
   packagerConfig: {
     asar: true,
     executableName: process.platform === 'linux' ? packageJson.name : packageJson.productName,
@@ -142,9 +142,9 @@ module.exports = {
       name: '@electron-forge/plugin-webpack',
       config: {
         devContentSecurityPolicy: `default-src 'self' 'unsafe-inline' data:; script-src 'self' 'unsafe-inline' data:`,
-        mainConfig: path.join(rootDir, 'tools/webpack/main.js'),
+        mainConfig: path.join(rootDir, 'tools/webpack/main.mjs'),
         renderer: {
-          config: path.join(rootDir, 'tools/webpack/renderer.js'),
+          config: path.join(rootDir, 'tools/webpack/renderer.mjs'),
           entryPoints: [
             {
               name: 'app_window',
@@ -181,6 +181,8 @@ module.exports = {
           ]
         },
         devServer: {
+          hot: false,
+          client: false,
           liveReload: false,
         },
       }

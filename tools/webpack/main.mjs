@@ -1,6 +1,6 @@
-const webpack = require('webpack');
+import webpack from 'webpack';
 
-module.exports = {
+export default {
   entry: './src/main/index.js',
   plugins: [
     new webpack.DefinePlugin({
