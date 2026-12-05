@@ -855,7 +855,6 @@ ipcMain.handle('get_settings', () => {
     fade_disappear_after_ms: store.get('fade_disappear_after_ms'),
     fade_out_duration_time_ms: store.get('fade_out_duration_time_ms'),
     laser_time: store.get('laser_time'),
-    clear_drawings_on_hide: store.get('clear_drawings_on_hide'),
 
     key_binding_show_hide_toolbar:    normalizeAcceleratorForUI(store.get('key_binding_show_hide_toolbar')),
     key_binding_show_hide_whiteboard: normalizeAcceleratorForUI(store.get('key_binding_show_hide_whiteboard')),
@@ -1232,8 +1231,6 @@ ipcMain.handle('set_clear_drawings_on_hide', (_event, value) => {
 
   store.set('clear_drawings_on_hide', value)
 
-  refreshSettingsInRenderer();
-
   return null;
 });
 
@@ -1376,7 +1373,6 @@ function refreshSettingsInRenderer() {
     pen_smoothing:             store.get('pen_smoothing'),
     tool_bar_color_palette:    store.get('tool_bar_color_palette'),
     swap_colors_indexes:       store.get('swap_colors_indexes'),
-    clear_drawings_on_hide:    store.get('clear_drawings_on_hide'),
 
     tool_bar_show_brush:       store.get('tool_bar_show_brush'),
     tool_bar_show_pen:         store.get('tool_bar_show_pen'),
