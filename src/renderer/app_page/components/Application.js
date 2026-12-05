@@ -65,6 +65,7 @@ import {
   pastCooldownMs,
   escDoubleTapMs,
   updateStoreDelay,
+  updateAlwaysOnFiguresDelay,
   initialZoomIndex,
 } from './constants.js';
 
@@ -97,6 +98,7 @@ const Application = (settings) => {
   const initialActiveColor = settings.tool_bar_active_color_index
   const initialActiveWidth = settings.tool_bar_active_weight_index
   const initialShowToolbar = settings.show_tool_bar
+  const initialAlwaysOnMode = settings.always_on_mode
   const initialShowWhiteboard = settings.show_whiteboard
   const initialWhiteboardTheme = settings.whiteboard_color
   const initialWhiteboardLayout = settings.whiteboard_layout
@@ -154,6 +156,7 @@ const Application = (settings) => {
   const [textEditorContainer, setTextEditorContainer] = useState(null);
   const [cursorType, setCursorType] = useState('crosshair');
   const [showToolbar, setShowToolbar] = useState(initialShowToolbar);
+  const [alwaysOnMode, setAlwaysOnMode] = useState(initialAlwaysOnMode);
   const [showWhiteboard, setShowWhiteboard] = useState(initialShowWhiteboard);
   const [whiteboardTheme, setWhiteboardTheme] = useState(initialWhiteboardTheme);
   const [whiteboardLayout, setWhiteboardLayout] = useState(initialWhiteboardLayout);
@@ -251,6 +254,20 @@ const Application = (settings) => {
     window.electronAPI.onRequestExitZoom(handleRequestExitZoom);
     window.electronAPI.onStopZoom(handleStopZoom);
   }, []);
+
+  useEffect(() => {
+    if (!alwaysOnMode) return;
+
+    const debouncedUpdateFigures = debounce(() => {
+      window.electronAPI.invokeSetFigures(allFigures);
+    }, updateAlwaysOnFiguresDelay);
+
+    debouncedUpdateFigures();
+
+    return () => {
+      debouncedUpdateFigures.cancel();
+    };
+  }, [allFigures, alwaysOnMode]);
 
   const lastPasteAtRef = useRef(0);
   const lastEscapeAtRef = useRef(0);
@@ -1878,6 +1895,7 @@ const Application = (settings) => {
   const handleRefreshSettings = (newSettings) => {
     console.log('Main -> Renderer: Refresh Settings');
 
+    setAlwaysOnMode(newSettings.always_on_mode);
     setColorList(createApplicationColorList(newSettings.tool_bar_color_palette));
     setWhiteboardTheme(newSettings.whiteboard_color);
     setWhiteboardLayout(newSettings.whiteboard_layout);

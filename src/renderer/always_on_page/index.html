@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <title>DrawPen Always-On</title>
+    <style>
+      :root {
+        --border-size: 5px;
+        --border-color: #74C0FC;
+      }
+
+      @font-face {
+        font-family: 'Excalifont';
+        src: url('../assets/Excalifont-Regular.woff2') format('woff2');
+        font-weight: normal;
+        font-style: normal;
+      }
+
+      html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #zone_borders {
+        border-style: solid;
+        border-width: var(--border-size);
+        border-color: var(--border-color);
+        border-radius: 10px;
+        box-sizing: border-box;
+
+        position: absolute;
+        width: 100%;
+        height: 100%;
+
+        z-index: -1;
+      }
+
+      #zone_borders::before {
+        content: "";
+        position: absolute;
+        top: calc(var(--border-size) * -1);
+        left: calc(var(--border-size) * -1);
+        height: 100%;
+        width: 100%;
+
+        border-style: solid;
+        border-width: var(--border-size);
+        border-color: var(--border-color);
+        border-radius: 20px;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="zone_borders"></div>
+
+    <canvas id="canvas"></canvas>
+  </body>
+</html>

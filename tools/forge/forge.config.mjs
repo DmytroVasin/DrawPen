@@ -163,6 +163,14 @@ export default {
               },
             },
             {
+              name: 'always_on_window',
+              html: path.join(rootDir, 'src/renderer/always_on_page/index.html'),
+              js: path.join(rootDir, 'src/renderer/always_on_page/index.js'),
+              preload: {
+                js: path.join(rootDir, 'src/renderer/always_on_page/preload.js'),
+              },
+            },
+            {
               name: 'about_window',
               html: path.join(rootDir, 'src/renderer/about_page/index.html'),
               js: path.join(rootDir, 'src/renderer/about_page/index.js'),

@@ -84,6 +84,10 @@ const schema = {
     type: 'boolean',
     default: false
   },
+  always_on_mode: {
+    type: 'boolean',
+    default: false
+  },
   tool_bar_orientation: {
     type: 'string',
     enum: ['horizontal', 'vertical'],
@@ -294,6 +298,13 @@ store.onDidChange('show_tool_bar', (newValue, oldValue) => {
 store.onDidChange('show_whiteboard', (newValue, oldValue) => {
   updateContextMenu()
 })
+store.onDidChange('always_on_mode', (newValue, oldValue) => {
+  if (!newValue) {
+    hideWindow(alwaysOnWindow)
+  }
+
+  updateContextMenu()
+})
 
 if (isLoggingEnabled) {
   rawLog('Initial store: ', store.store)
@@ -310,6 +321,7 @@ if (isLoggingEnabled) {
 let tray
 let mainWindow
 let extendedToolbarWindow
+let alwaysOnWindow
 let aboutWindow
 let settingsWindow
 let releaseScreenshotDirectoryAccessFn
@@ -351,6 +363,7 @@ function updateContextMenu() {
 
   const show_tool_bar   = store.get('show_tool_bar')
   const show_whiteboard = store.get('show_whiteboard')
+  const always_on_mode  = store.get('always_on_mode')
 
   const key_show_hide_app        = store.get('key_binding_show_hide_app')
   const key_show_hide_toolbar    = store.get('key_binding_show_hide_toolbar')
@@ -397,6 +410,13 @@ function updateContextMenu() {
       label: withAccelHint('Clear desk', key_clear_desk),
       accelerator: accelForTray(key_clear_desk),
       click: resetScreen
+    },
+    { type: 'separator' },
+    {
+      type: 'checkbox',
+      label: 'Always-On Mode',
+      checked: always_on_mode,
+      click: toggleAlwaysOnMode
     },
     { type: 'separator' },
     {
@@ -493,7 +513,6 @@ function createMainWindow() {
 
   mainWindow.loadURL(APP_WINDOW_WEBPACK_ENTRY);
   mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  mainWindow.setAlwaysOnTop(true)
 
   mainWindow.on('close', function (event) {
     rawLog('Main window: on close')
@@ -554,7 +573,6 @@ function createExtendedToolbarWindow() {
 
   extendedToolbarWindow.loadURL(EXTENDED_TOOLBAR_WINDOW_WEBPACK_ENTRY)
   extendedToolbarWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  extendedToolbarWindow.setAlwaysOnTop(true)
 
   extendedToolbarWindow.on('close', function (event) {
     rawLog('Extended toolbar window: on close')
@@ -589,6 +607,53 @@ function createExtendedToolbarWindow() {
 
   extendedToolbarWindow.webContents.setVisualZoomLevelLimits(1, 1);
   extendedToolbarWindow.webContents.on('before-input-event', preventBrowserZoom);
+}
+
+function createAlwaysOnWindow() {
+  let { x: displayX, y: displayY, width: displayWidth, height: displayHeight } = mainWindow.getBounds()
+
+  let hasDevTools = false
+
+  if (isDevelopment) {
+    hasDevTools = true
+  }
+
+  alwaysOnWindow = new BrowserWindow({
+    show: false,
+    x: displayX,
+    y: displayY,
+    width: displayWidth,
+    height: displayHeight,
+    transparent: true,
+    backgroundColor: '#00000000', // 8-symbol ARGB
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    frame: false,
+    hasShadow: false,
+    alwaysOnTop: true,
+    focusable: false,
+    skipTaskbar: true,
+    opacity: 0.9999999, // Fix transparency rendering artifacts
+    autoHideMenuBar: true,
+    webPreferences: {
+      devTools: hasDevTools,
+      nodeIntegration: false,
+      preload: ALWAYS_ON_WINDOW_PRELOAD_WEBPACK_ENTRY,
+    }
+  })
+
+  alwaysOnWindow.loadURL(ALWAYS_ON_WINDOW_WEBPACK_ENTRY)
+  alwaysOnWindow.setIgnoreMouseEvents(true)
+  alwaysOnWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+
+  alwaysOnWindow.on('closed', () => {
+    alwaysOnWindow = null
+  })
+
+  alwaysOnWindow.webContents.on('did-finish-load', () => {
+    refreshAlwaysOnSettingsInRenderer()
+  })
 }
 
 function showAboutWindow() {
@@ -741,6 +806,7 @@ app.whenReady().then(() => {
 
   createMainWindow()
   createExtendedToolbarWindow()
+  createAlwaysOnWindow()
 
   tray = new Tray(getTrayIconPath())
   updateContextMenu()
@@ -813,6 +879,7 @@ ipcMain.handle('get_app_version', () => {
 
 ipcMain.handle('get_settings', () => {
   return {
+    always_on_mode: store.get('always_on_mode'),
     show_whiteboard: store.get('show_whiteboard'),
     whiteboard_color: store.get('whiteboard_color'),
     whiteboard_layout: store.get('whiteboard_layout'),
@@ -1240,6 +1307,7 @@ ipcMain.handle('set_show_drawing_border', (_event, value) => {
   store.set('show_drawing_border', value)
 
   refreshSettingsInRenderer();
+  refreshAlwaysOnSettingsInRenderer();
 
   return null;
 });
@@ -1280,6 +1348,7 @@ ipcMain.handle('set_toolbar_color', (_event, colorId, normalizedColor) => {
   store.set(`tool_bar_color_palette.${colorId}`, normalizedColor)
 
   refreshSettingsInRenderer();
+  refreshAlwaysOnSettingsInRenderer();
 
   return null
 });
@@ -1361,8 +1430,15 @@ ipcMain.handle('set_toolbar_orientation', (_event, value) => {
   return null
 });
 
+ipcMain.handle('set_figures', (_event, figures) => {
+  alwaysOnWindow.webContents.send('update_figures', figures)
+
+  return null
+});
+
 function refreshSettingsInRenderer() {
   mainWindow.webContents.send('refresh_settings', {
+    always_on_mode:            store.get('always_on_mode'),
     whiteboard_color:          store.get('whiteboard_color'),
     whiteboard_layout:         store.get('whiteboard_layout'),
     whiteboard_opacity:        store.get('whiteboard_opacity'),
@@ -1389,6 +1465,13 @@ function refreshSettingsInRenderer() {
     tool_bar_show_laser:       store.get('tool_bar_show_laser'),
     tool_bar_show_eraser:      store.get('tool_bar_show_eraser'),
     tool_bar_show_clear_desk:  store.get('tool_bar_show_clear_desk'),
+  })
+}
+
+function refreshAlwaysOnSettingsInRenderer() {
+  alwaysOnWindow.webContents.send('refresh_always_on_settings', {
+    show_drawing_border: store.get('show_drawing_border'),
+    tool_bar_color_palette: store.get('tool_bar_color_palette'),
   })
 }
 
@@ -1436,6 +1519,7 @@ function toggleDrawOrPointerMode() {
 
     if (drawingMode) {
       enablePointerMode()
+      enableAlwaysOnMode() // Show after releaseFocusBack(), as app.hide() may hide the overlay on macOS.
     } else {
       enableDrawMode()
     }
@@ -1452,6 +1536,7 @@ function enableDrawMode() {
 
   showMainWindow()
   hideWindow(extendedToolbarWindow)
+  hideWindow(alwaysOnWindow)
 
   drawingMode = true
   updateContextMenu()
@@ -1474,6 +1559,18 @@ function enablePointerMode() {
   releaseFocusBack()
 }
 
+function enableAlwaysOnMode() {
+  if (!store.get('always_on_mode')) return;
+
+  rawLog('Enable always-on mode...')
+
+  if (isDevelopment) { // In Dev we can resize main window manually
+    alwaysOnWindow.setBounds(mainWindow.getBounds())
+  }
+
+  showWindow(alwaysOnWindow, { inactive: true })
+}
+
 function hideApp() {
   if (zoomModeStarting) return
 
@@ -1483,6 +1580,7 @@ function hideApp() {
   resetScreenOnHide()
 
   hideWindow(mainWindow)
+  hideWindow(alwaysOnWindow)
   hideWindow(extendedToolbarWindow)
 
   drawingMode = false
@@ -1492,6 +1590,8 @@ function hideApp() {
 }
 
 function resetScreenOnHide() {
+  if (store.get('always_on_mode')) return;
+
   if (store.get('clear_drawings_on_hide')) {
     sendResetScreen();
   }
@@ -1535,6 +1635,16 @@ function toggleWhiteboard() {
   });
 }
 
+function toggleAlwaysOnMode() {
+  withThrottle(() => {
+    rawLog('Toggling always-on mode...')
+
+    store.set('always_on_mode', !store.get('always_on_mode'));
+
+    refreshSettingsInRenderer();
+  });
+}
+
 function resetApp() {
   if (zoomModeStarting) return
 
@@ -1563,6 +1673,7 @@ function resetApp() {
     enablePointerMode()
 
     mainWindow.reload()
+    alwaysOnWindow.reload()
 
     if (settingsWindow) {
       settingsWindow.reload()
@@ -1950,6 +2061,11 @@ function updateMainWindowPosition(display) {
     return
   }
 
+  if (alwaysOnWindow.isVisible()) {
+    updateToolbarPositionInRenderer()
+    return
+  }
+
   mainWindow.setBounds(display.workArea)
 
   if (isDevelopment) {
@@ -1958,6 +2074,8 @@ function updateMainWindowPosition(display) {
       height: 500
     })
   }
+
+  alwaysOnWindow.setBounds(mainWindow.getBounds())
 
   mainWindow.reload()
 
