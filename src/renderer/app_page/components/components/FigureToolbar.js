@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import './FigureToolbar.scss';
 import { MdRoundedCorner } from 'react-icons/md';
 import MdSharpCorner from './icons/MdSharpCorner.js';
@@ -57,8 +57,9 @@ const FigureToolbar = ({
   const [position, setPosition] = useState({ left: 0, top: 0, placement: 'bottom' });
 
   const toolbarRef = useRef(null);
+  const { left, right, top, bottom } = getFigureBounds(figure);
 
-  const updatePosition = useCallback(() => {
+  useLayoutEffect(() => {
     const toolbarElement = toolbarRef.current;
     if (!toolbarElement) return;
 
@@ -67,13 +68,12 @@ const FigureToolbar = ({
     const submenuHeight = 32; // 36 - 4 (overlap)
 
     const toolbarWidth = toolbarElement.offsetWidth;
-    const figureBounds = getFigureBounds(figure);
 
     const topBoundary = toolbarViewportMargin;
     const bottomBoundary = window.innerHeight - toolbarViewportMargin;
 
-    const topBelowFigure = figureBounds.bottom + figureGap;
-    const topAboveFigure = figureBounds.top - figureGap - toolbarHeight;
+    const topBelowFigure = bottom + figureGap;
+    const topAboveFigure = top - figureGap - toolbarHeight;
 
     const canFitBelow = topBelowFigure + toolbarHeight + submenuHeight <= bottomBoundary;
     const canFitAbove = topAboveFigure - submenuHeight >= topBoundary;
@@ -103,7 +103,7 @@ const FigureToolbar = ({
 
       preferredTop = topAboveFigure;
     } else {
-      preferredTop = figureBounds.bottom - figureGap - toolbarHeight;
+      preferredTop = bottom - figureGap - toolbarHeight;
 
       minTop = topBoundary;
       maxTop = bottomBoundary - toolbarHeight - submenuHeight;
@@ -111,7 +111,7 @@ const FigureToolbar = ({
 
     const clampedTop = clamp(preferredTop, minTop, Math.max(minTop, maxTop));
 
-    const figureCenterX = (figureBounds.left + figureBounds.right) / 2;
+    const figureCenterX = (left + right) / 2;
     const centeredLeft = figureCenterX - toolbarWidth / 2;
 
     const minLeft = toolbarViewportMargin;
@@ -124,11 +124,7 @@ const FigureToolbar = ({
       left: clampedLeft,
       placement: placement,
     });
-  }, [figure]);
-
-  useLayoutEffect(() => {
-    updatePosition();
-  }, [updatePosition]);
+  }, [left, right, top, bottom, figureType]);
 
   const toggleMenu = (menuName) => {
     setOpenMenu((currentMenu) => currentMenu === menuName ? null : menuName);
