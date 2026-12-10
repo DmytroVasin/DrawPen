@@ -1,5 +1,16 @@
 # Change Log
 
+## [0.0.65] - 2026-12-11
+### Features:
+- Added Always-On Mode (keep drawings visible in Pointer Mode)
+
+### Improvements:
+- Updated Electron from 44.4.3 to 45.6.1 and build tooling
+
+### Bug Fixes:
+- Fixed whiteboard overflow and jumps during resizing
+- Fixed toolbar positioning when moving figures with arrow keys
+
 ## [0.0.64] - 2026-11-29
 ### Features:
 - Added straight-line drawing while holding Shift for Brush and Highlighter
