@@ -39,6 +39,9 @@ import {
   calculateArrowPoint,
 } from './utils/figureDetection.js';
 import {
+  getCurvedArrowPoints,
+} from './utils/flatArrow.js';
+import {
   updateStampAngle,
 } from './utils/stamp.js';
 import { FaPaintBrush, FaPencilAlt, FaHighlighter, FaRegSquare, FaRegCircle, FaArrowRight, FaLongArrowAltRight, FaEraser, FaRegTrashAlt, FaAngleLeft } from "react-icons/fa";
@@ -47,6 +50,7 @@ import { GiLaserburn } from "react-icons/gi";
 import { MdOutlineClose } from "react-icons/md";
 import { FaFont } from "react-icons/fa6";
 import { LuSquareMousePointer } from "react-icons/lu";
+import { PiArrowUpRight, PiArrowBendUpRight } from "react-icons/pi";
 import FaMagicPencilAlt from "./components/icons/FaMagicPencilAlt.js";
 import FaRegDiamond from "./components/icons/FaRegDiamond.js";
 import StampIcon from "./components/icons/StampIcon.js";
@@ -77,6 +81,8 @@ const Icons = {
   MagicPen: FaMagicPencilAlt,
   Arrow: FaArrowRight,
   FlatArrow: FaLongArrowAltRight,
+  StraightArrow: PiArrowUpRight,
+  CurvedArrow: PiArrowBendUpRight,
   Rectangle: FaRegSquare,
   Diamond: FaRegDiamond,
   Oval: FaRegCircle,
@@ -1077,6 +1083,24 @@ const Application = (settings) => {
     const activeFigure = findActiveFigure()
 
     activeFigure.edgeIndex = newEdgeIndex
+
+    setAllFigures([...allFigures]);
+  };
+
+  const handleChangeFigureArrowType = (newArrowType) => {
+    if (!activeFigureInfo) return;
+
+    const activeFigure = findActiveFigure()
+
+    const { points } = activeFigure;
+
+    if (newArrowType === 'curved') {
+      activeFigure.points = getCurvedArrowPoints(points);
+    }
+
+    if (newArrowType === 'straight') {
+      activeFigure.points = [points[0], points.at(-1)];
+    }
 
     setAllFigures([...allFigures]);
   };
@@ -2228,6 +2252,7 @@ const Application = (settings) => {
             onChangeWidth={handleChangeFigureWidth}
             onChangeStroke={handleChangeFigureStroke}
             onChangeEdges={handleChangeFigureEdges}
+            onChangeArrowType={handleChangeFigureArrowType}
             onChangeStampStyle={handleChangeFigureStampStyle}
             onDelete={handleDeleteActiveFigure}
             Icons={Icons}

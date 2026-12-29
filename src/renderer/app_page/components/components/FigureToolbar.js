@@ -38,6 +38,7 @@ const FigureToolbar = ({
   onChangeWidth,
   onChangeStroke,
   onChangeEdges,
+  onChangeArrowType,
   onChangeStampStyle,
   onDelete,
   Icons,
@@ -51,6 +52,8 @@ const FigureToolbar = ({
 
   const figureHasEdgeStyle   = edgeStyleFigureTypes.includes(figureType);
   const figureHasStrokeStyle = strokeStyleFigureTypes.includes(figureType);
+  const figureIsFlatArrow    = figureType === 'flat_arrow';
+  const figureIsCurvedArrow  = figureIsFlatArrow && figure.points.length > 2;
   const figureIsStamp        = figureType === 'stamp'
 
   const [openMenu, setOpenMenu] = useState(null);
@@ -185,6 +188,24 @@ const FigureToolbar = ({
     );
   };
 
+  const renderArrowTypeSubmenu = () => {
+    return (
+      <div className="figure-sub-toolbar">
+        <div className="figure-sub-item">
+          <button tabIndex={-1} title="Straight arrow" onClick={() => onChangeArrowType('straight')}>
+            <Icons.StraightArrow />
+          </button>
+        </div>
+
+        <div className="figure-sub-item">
+          <button tabIndex={-1} title="Curved arrow" onClick={() => onChangeArrowType('curved')}>
+            <Icons.CurvedArrow />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   const renderStampStyleSubmenu = () => {
     return (
       <div className="figure-sub-toolbar">
@@ -287,6 +308,23 @@ const FigureToolbar = ({
             </button>
 
             {openMenu === 'edges' && renderEdgesSubmenu()}
+          </div>
+        )
+      }
+
+      {
+        figureIsFlatArrow && (
+          <div className={`figure-sub-item ${openMenu === 'arrow-type' ? 'active' : ''}`}>
+            <button
+              tabIndex={-1}
+              title="Arrow type"
+              onClick={() => toggleMenu('arrow-type')}
+            >
+              {!figureIsCurvedArrow && <Icons.StraightArrow />}
+              {figureIsCurvedArrow && <Icons.CurvedArrow />}
+            </button>
+
+            {openMenu === 'arrow-type' && renderArrowTypeSubmenu()}
           </div>
         )
       }

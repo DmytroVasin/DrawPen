@@ -4,13 +4,16 @@ import {
   applySoftSnap,
   applyAspectRatioLock,
   calcPointsArrow,
-  calcSegmentsFlatArrow,
+  distanceBetweenPoints,
+  getQuadraticCurvePoint,
+  getCubicCurvePoint,
   getCornersWithMargin,
   calculateCanvasTextMinWidth,
   calculateCanvasWrappedTextHeight,
   getTextAutoResizeHandle,
 } from './general.js';
 
+import { getFlatArrowGeometry, getFlatArrowMidPoint } from './flatArrow.js';
 import { getStampParts, getStampHandlePoint, updateStampAngle } from './stamp.js';
 import {
   dotTextMargin,
@@ -45,35 +48,25 @@ const isOnCurve = (x, y, points, tolerance) => {
   return false
 }
 
-const sampleQuadraticCurve = (startPoint, controlPoint, endPoint) => {
-  const steps = 6;
+const sampleQuadraticCurve = (startPoint, controlPoint, endPoint, steps) => {
   const points = [];
 
   for (let step = 1; step <= steps; step++) {
     const t = step / steps;
-    const oneMinusT = 1 - t;
 
-    points.push([
-      oneMinusT ** 2 * startPoint[0] + 2 * oneMinusT * t * controlPoint[0] + t ** 2 * endPoint[0],
-      oneMinusT ** 2 * startPoint[1] + 2 * oneMinusT * t * controlPoint[1] + t ** 2 * endPoint[1],
-    ]);
+    points.push(getQuadraticCurvePoint(startPoint, controlPoint, endPoint, t));
   }
 
   return points;
 }
 
-const sampleCubicCurve = (startPoint, firstControlPoint, secondControlPoint, endPoint) => {
-  const steps = 6;
+const sampleCubicCurve = (startPoint, firstControlPoint, secondControlPoint, endPoint, steps) => {
   const points = [];
 
   for (let step = 1; step <= steps; step++) {
     const t = step / steps;
-    const oneMinusT = 1 - t;
 
-    points.push([
-      oneMinusT ** 3 * startPoint[0] + 3 * oneMinusT ** 2 * t * firstControlPoint[0] + 3 * oneMinusT * t ** 2 * secondControlPoint[0] + t ** 3 * endPoint[0],
-      oneMinusT ** 3 * startPoint[1] + 3 * oneMinusT ** 2 * t * firstControlPoint[1] + 3 * oneMinusT * t ** 2 * secondControlPoint[1] + t ** 3 * endPoint[1],
-    ]);
+    points.push(getCubicCurvePoint(startPoint, firstControlPoint, secondControlPoint, endPoint, t));
   }
 
   return points;
@@ -106,6 +99,7 @@ const getRectanglePoints = (figure) => {
   }
 
   const radius = Math.min(Math.min(right - left, bottom - top) * 0.25, 32);
+  const steps = 6;
 
   const topLeftCornerStart     = [left,          top + radius];
   const topLeftCornerEnd       = [left + radius, top];
@@ -122,13 +116,13 @@ const getRectanglePoints = (figure) => {
   return [
     topLeftCornerEnd,
     topRightCornerStart,
-    ...sampleQuadraticCurve(topRightCornerStart, topRightCorner, topRightCornerEnd),
+    ...sampleQuadraticCurve(topRightCornerStart, topRightCorner, topRightCornerEnd, steps),
     bottomRightCornerStart,
-    ...sampleQuadraticCurve(bottomRightCornerStart, bottomRightCorner, bottomRightCornerEnd),
+    ...sampleQuadraticCurve(bottomRightCornerStart, bottomRightCorner, bottomRightCornerEnd, steps),
     bottomLeftCornerStart,
-    ...sampleQuadraticCurve(bottomLeftCornerStart, bottomLeftCorner, bottomLeftCornerEnd),
+    ...sampleQuadraticCurve(bottomLeftCornerStart, bottomLeftCorner, bottomLeftCornerEnd, steps),
     topLeftCornerStart,
-    ...sampleQuadraticCurve(topLeftCornerStart, topLeftCorner, topLeftCornerEnd),
+    ...sampleQuadraticCurve(topLeftCornerStart, topLeftCorner, topLeftCornerEnd, steps),
   ];
 }
 
@@ -158,6 +152,7 @@ const getDiamondPoints = (figure) => {
 
   const offsetX = (rightCorner[0] - leftCorner[0]) / 8;
   const offsetY = (bottomCorner[1] - topCorner[1]) / 8;
+  const steps = 6;
 
   const topCornerStart    = [topCorner[0] - offsetX, topCorner[1] + offsetY];
   const topCornerEnd      = [topCorner[0] + offsetX, topCorner[1] + offsetY];
@@ -174,21 +169,20 @@ const getDiamondPoints = (figure) => {
   return [
     topCornerEnd,
     rightCornerStart,
-    ...sampleCubicCurve(rightCornerStart, rightCorner, rightCorner, rightCornerEnd),
+    ...sampleCubicCurve(rightCornerStart, rightCorner, rightCorner, rightCornerEnd, steps),
     bottomCornerStart,
-    ...sampleCubicCurve(bottomCornerStart, bottomCorner, bottomCorner, bottomCornerEnd),
+    ...sampleCubicCurve(bottomCornerStart, bottomCorner, bottomCorner, bottomCornerEnd, steps),
     leftCornerStart,
-    ...sampleCubicCurve(leftCornerStart, leftCorner, leftCorner, leftCornerEnd),
+    ...sampleCubicCurve(leftCornerStart, leftCorner, leftCorner, leftCornerEnd, steps),
     topCornerStart,
-    ...sampleCubicCurve(topCornerStart, topCorner, topCorner, topCornerEnd),
+    ...sampleCubicCurve(topCornerStart, topCorner, topCorner, topCornerEnd, steps),
   ];
 }
 
 const isOnLine = (x, y, figure) => {
   const { points, widthIndex } = figure
 
-  const baseTolerance = 5;
-  const tolerance = baseTolerance + widthList[widthIndex].figure_width / 2
+  const tolerance = sideHoverTolerance + widthList[widthIndex].figure_width / 2
 
   return isOnCurve(x, y, points, tolerance)
 }
@@ -229,23 +223,32 @@ const isOnArrow = (x, y, figure) => {
   return isOnPolygon(x, y, figurePoints)
 }
 
+const getFlatArrowPaths = (figure) => {
+  const { start, tip, curves, headTop, headBottom } = getFlatArrowGeometry(figure);
+  const steps = 12;
+  const curvePoints = [];
+
+  for (const curve of curves) {
+    curvePoints.push(...sampleQuadraticCurve(...curve, steps));
+  }
+
+  const intermediatePoints = curvePoints.slice(0, -1);
+
+  return [
+    [start, ...intermediatePoints, tip],
+    [headTop, tip, headBottom]
+  ];
+}
+
 const isOnFlatArrow = (x, y, figure) => {
-  const { points, widthIndex } = figure
+  const tolerance = sideHoverTolerance + widthList[figure.widthIndex].figure_width / 2;
 
-  const baseTolerance = 5;
-  const tolerance = baseTolerance + widthList[widthIndex].figure_width / 2
+  const [shaft, head] = getFlatArrowPaths(figure);
 
-  const [shaftSegment, headTopSegment, headBottomSegment] = calcSegmentsFlatArrow(points, widthIndex)
+  const closeToShaft = isOnCurve(x, y, shaft, tolerance);
+  const closeToHead  = isOnCurve(x, y, head, tolerance);
 
-  const shaftDistance      = pointToSegmentDistance(x, y, shaftSegment[0], shaftSegment[1]);
-  const headTopDistance    = pointToSegmentDistance(x, y, headTopSegment[0], headTopSegment[1]);
-  const headBottomDistance = pointToSegmentDistance(x, y, headBottomSegment[0], headBottomSegment[1]);
-
-  const closeToShaft      = shaftDistance <= tolerance;
-  const closeToHeadTop    = headTopDistance <= tolerance;
-  const closeToHeadBottom = headBottomDistance <= tolerance;
-
-  return (closeToShaft || closeToHeadTop || closeToHeadBottom)
+  return (closeToShaft || closeToHead)
 }
 
 const isOnOval = (x, y, figure) => {
@@ -282,8 +285,7 @@ const isOnOval = (x, y, figure) => {
 const isOnRectangle = (x, y, figure) => {
   const { widthIndex } = figure
 
-  const baseTolerance = 5;
-  const tolerance = baseTolerance + widthList[widthIndex].figure_width / 2
+  const tolerance = sideHoverTolerance + widthList[widthIndex].figure_width / 2
 
   const rectanglePoints = getRectanglePoints(figure);
 
@@ -291,8 +293,7 @@ const isOnRectangle = (x, y, figure) => {
 }
 
 const isOnDiamond = (x, y, figure) => {
-  const baseTolerance = 5;
-  const tolerance = baseTolerance + widthList[figure.widthIndex].figure_width / 2;
+  const tolerance = sideHoverTolerance + widthList[figure.widthIndex].figure_width / 2;
 
   const diamondPoints = getDiamondPoints(figure);
 
@@ -335,6 +336,20 @@ const isOnTwoDots = (x, y, figure) => {
 
   if (inRadius(pointA)) return 'pointA'
   if (inRadius(pointB)) return 'pointB'
+
+  return null
+}
+
+const isOnFlatArrowDots = (x, y, figure) => {
+  const pointA = figure.points[0];
+  const pointB = figure.points.at(-1);
+  const midPoint = getFlatArrowMidPoint(figure.points);
+
+  const inRadius = withinRadius(x, y)
+
+  if (inRadius(pointA)) return 'pointA'
+  if (inRadius(pointB)) return 'pointB'
+  if (midPoint && inRadius(midPoint)) return 'midPoint'
 
   return null
 }
@@ -601,11 +616,10 @@ const isSegmentTouchFlatArrow = (segmentPoints, figure) => {
     return true
   }
 
-  const [shaftSegment, headTopSegment, headBottomSegment] = calcSegmentsFlatArrow(figure.points, figure.widthIndex)
+  const [shaft, head] = getFlatArrowPaths(figure);
 
-  return isSegmentIntersectCurve(segmentPoints, shaftSegment) ||
-         isSegmentIntersectCurve(segmentPoints, headTopSegment) ||
-         isSegmentIntersectCurve(segmentPoints, headBottomSegment)
+  return isSegmentIntersectCurve(segmentPoints, shaft) ||
+         isSegmentIntersectCurve(segmentPoints, head)
 }
 
 const isSegmentTouchRectangle = (segmentPoints, figure) => {
@@ -729,8 +743,9 @@ export const getDotNameOnFigure = (x, y, figure) => {
   switch (figure.type) {
     case 'line':
     case 'arrow':
-    case 'flat_arrow':
       return isOnTwoDots(x, y, figure) // ['pointA', 'pointB', null]
+    case 'flat_arrow':
+      return isOnFlatArrowDots(x, y, figure) // ['pointA', 'midPoint', 'pointB', null]
     case 'rectangle':
     case 'diamond':
     case 'oval':
@@ -760,7 +775,8 @@ export const getSideNameOnFigure = (x, y, figure) => {
 const getDotCoordinates = (figure, dotName) => {
   if (['line', 'arrow', 'flat_arrow'].includes(figure.type)) {
     if (dotName === 'pointA') return figure.points[0];
-    if (dotName === 'pointB') return figure.points[1];
+    if (dotName === 'pointB') return figure.points.at(-1);
+    if (dotName === 'midPoint') return getFlatArrowMidPoint(figure.points);
   }
 
   if (['rectangle', 'diamond', 'oval'].includes(figure.type)) {
@@ -932,11 +948,11 @@ const textPointCoordinates = {
 
 const resizeLineByDots = (figure, activeFigureInfo, { x, y, isShiftPressed }) => {
   const { resizingDotName } = activeFigureInfo;
+  const { points } = figure;
+  const pointA = points[0];
+  const pointB = points.at(-1);
 
-  if (isShiftPressed) {
-    let pointA = figure.points[0];
-    let pointB = figure.points[1];
-
+  if (isShiftPressed && resizingDotName !== 'midPoint') {
     let startPoint
 
     if (resizingDotName === 'pointA') { startPoint = pointB; }
@@ -950,13 +966,28 @@ const resizeLineByDots = (figure, activeFigureInfo, { x, y, isShiftPressed }) =>
 
   switch (resizingDotName) {
     case 'pointA':
-      figure.points[0][0] = x
-      figure.points[0][1] = y
+      pointA[0] = x
+      pointA[1] = y
       break;
     case 'pointB':
-      figure.points[1][0] = x
-      figure.points[1][1] = y
+      pointB[0] = x
+      pointB[1] = y
       break;
+    case 'midPoint': {
+      const midPoint = getFlatArrowMidPoint(points);
+
+      if (points.length > 2) {
+        midPoint[0] = x
+        midPoint[1] = y
+        break;
+      }
+
+      const distance = distanceBetweenPoints(midPoint, [x, y]);
+      if (distance < sideHoverTolerance) break;
+
+      figure.points = [pointA, [x, y], pointB];
+      break;
+    }
   }
 }
 
@@ -1228,7 +1259,7 @@ export const resizeFigure = (figure, activeFigureInfo, { x, y, isShiftPressed })
   }
 }
 
-const getPointsCenter = (figure) => {
+const getPointsBounds = (figure) => {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -1241,12 +1272,37 @@ const getPointsCenter = (figure) => {
     if (y > maxY) maxY = y;
   }
 
+  return {
+    left:   minX,
+    top:    minY,
+    right:  maxX,
+    bottom: maxY,
+  };
+};
+
+const getTextBounds = (figure) => {
+  const [x, y] = figure.points[0];
+
+  return {
+    left:   x,
+    top:    y,
+    right:  x + figure.width * figure.scale,
+    bottom: y + figure.height * figure.scale,
+  };
+};
+
+const getPointsCenter = (figure) => {
+  let bounds;
+
   if (figure.type === 'text') {
-    maxX += figure.width * figure.scale
-    maxY += figure.height * figure.scale
+    bounds = getTextBounds(figure);
+  } else {
+    bounds = getPointsBounds(figure);
   }
 
-  return [(minX + maxX) / 2, (minY + maxY) / 2];
+  const { left, right, top, bottom } = bounds;
+
+  return [(left + right) / 2, (top + bottom) / 2];
 };
 
 export const moveToCoordinates = (figure, cursorX, cursorY) => {
@@ -1277,19 +1333,16 @@ export const calculateArrowPoint = (figure) => {
 };
 
 export const getFigureBounds = (figure) => {
+  if (figure.type === 'flat_arrow') {
+    return getPointsBounds(figure);
+  }
+
   if (figure.type === 'stamp') {
     return getStampBounds(figure);
   }
 
   if (figure.type === 'text') {
-    const [x, y] = figure.points[0];
-
-    return {
-      left:   x,
-      top:    y,
-      right:  x + figure.width * figure.scale,
-      bottom: y + figure.height * figure.scale,
-    };
+    return getTextBounds(figure);
   }
 
   const { points: [pointA, pointB] } = figure;

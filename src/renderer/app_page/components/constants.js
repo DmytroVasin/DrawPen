@@ -58,9 +58,12 @@ export const arrowSetup = [
 export const dotRadius = 5;
 export const dotStrokeWidth = 1;
 export const dotHoverRadius = 10;
+export const minFlatArrowLengthForMidPoint = 100;
 export const sideHoverTolerance = 5;
+export const dotFillColor = '#FFF';
 export const dotBorderColor = '#6CC3E2';
 export const dotHoverColor = dotBorderColor + '99';
+export const dotMidPointColor = dotBorderColor + 'B3';
 export const activeSelectionBoxLineWidth = 1;
 export const dotTextMargin = 5;
 

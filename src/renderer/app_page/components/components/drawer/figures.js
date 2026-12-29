@@ -2,11 +2,11 @@ import {
   getPerfectPath2D,
   getLazyPoints,
   distanceBetweenPoints,
-  calcSegmentsFlatArrow,
   getCornersWithMargin,
   getWrappedTextLines,
   getTextAutoResizeHandle,
 } from '../../utils/general.js';
+import { getFlatArrowGeometry, getFlatArrowMidPoint } from '../../utils/flatArrow.js';
 import { getStampHandlePoint } from '../../utils/stamp.js';
 import {
   widthList,
@@ -15,8 +15,10 @@ import {
   dotRadius,
   dotStrokeWidth,
   dotHoverRadius,
+  dotFillColor,
   dotBorderColor,
   dotHoverColor,
+  dotMidPointColor,
   activeSelectionBoxLineWidth,
   erasedFigureColor,
   eraserTailColor,
@@ -41,23 +43,32 @@ function fadeAlpha(opacity) {
   return Math.round(opacity * 255).toString(16).padStart(2, '0');
 }
 
-const drawDot = (ctx, point, isHovered) => {
-  const [x, y] = point;
+const drawDotHover = (ctx, x, y) => {
+  ctx.beginPath();
+  ctx.arc(x, y, dotHoverRadius, 0, Math.PI * 2, true);
+  ctx.fillStyle = dotHoverColor;
+  ctx.fill();
+}
 
-  if (isHovered) {
-    ctx.beginPath();
-    ctx.arc(x, y, dotHoverRadius, 0, Math.PI * 2, true);
-    ctx.fillStyle = dotHoverColor;
-    ctx.fill();
-  }
+const drawDot = (ctx, [x, y], isHovered) => {
+  if (isHovered) drawDotHover(ctx, x, y);
 
   ctx.beginPath();
   ctx.arc(x, y, dotRadius, 0, Math.PI * 2, true);
-  ctx.fillStyle = '#FFF';
+  ctx.fillStyle = dotFillColor;
   ctx.fill();
   ctx.lineWidth = dotStrokeWidth;
   ctx.strokeStyle = dotBorderColor;
   ctx.stroke();
+}
+
+const drawMidPointDot = (ctx, [x, y], isHovered) => {
+  if (isHovered) drawDotHover(ctx, x, y);
+
+  ctx.beginPath();
+  ctx.arc(x, y, dotRadius, 0, Math.PI * 2, true);
+  ctx.fillStyle = dotMidPointColor;
+  ctx.fill();
 }
 
 export const createGradient = (ctx, pointA, pointB, rainbowColorDeg, scale) => {
@@ -98,12 +109,15 @@ export const hslTextGradientStops = (pointA, pointB, colorDeg, scale) => {
 }
 
 const detectColorAndWidth = (ctx, figure, updateRainbowColorDeg, colorList) => {
-  const { points: [pointA, pointB], colorIndex, widthIndex, rainbowColorDeg, erased } = figure
+  const { points, colorIndex, widthIndex, rainbowColorDeg, erased } = figure
 
   let color = colorList[colorIndex].color
   const width = widthList[widthIndex].figure_width
 
   if (colorList[colorIndex].isRainbow) {
+    const pointA = points[0];
+    const pointB = points.at(-1);
+
     const [gradientColor, distance] = createGradient(ctx, pointA, pointB, rainbowColorDeg);
     color = gradientColor;
 
@@ -312,18 +326,31 @@ export const drawArrowActive = (ctx, figure, hoveredDot) => {
 
 export const drawFlatArrow = (ctx, figure, updateRainbowColorDeg, colorList) => {
   const [color, width] = detectColorAndWidth(ctx, figure, updateRainbowColorDeg, colorList)
-  const segments = calcSegmentsFlatArrow(figure.points, figure.widthIndex)
+  const { start, tip, curves, headTop, headBottom } = getFlatArrowGeometry(figure)
   const stroke = figure.strokeIndex
+  const isCurvedArrow = figure.points.length > 2
 
-  segments.forEach(([pointA, pointB]) => {
-    drawLineSkeleton(ctx, pointA, pointB, color, width, stroke)
-  })
+  drawLineSkeleton(ctx, tip, headTop,    color, width, stroke)
+  drawLineSkeleton(ctx, tip, headBottom, color, width, stroke)
+
+  if (isCurvedArrow) {
+    drawCurveSkeleton(ctx, curves, color, width, stroke)
+  } else {
+    drawLineSkeleton(ctx, start, tip, color, width, stroke)
+  }
 }
 
 export const drawFlatArrowActive = (ctx, figure, hoveredDot) => {
-  const [pointA, pointB] = figure.points
+  const { points } = figure
+  const midPoint = getFlatArrowMidPoint(points)
 
-  drawTwoDots(ctx, pointA, pointB, hoveredDot)
+  if (points.length > 2) {
+    drawDot(ctx, midPoint, hoveredDot === 'midPoint')
+  } else if (midPoint) {
+    drawMidPointDot(ctx, midPoint, hoveredDot === 'midPoint')
+  }
+
+  drawTwoDots(ctx, points[0], points.at(-1), hoveredDot)
 }
 
 export const drawStampActive = (ctx, figure, hoveredDot) => {
@@ -360,6 +387,27 @@ const drawLineSkeleton = (ctx, pointA, pointB, color, width, stroke) => {
   ctx.beginPath();
   ctx.moveTo(startX, startY);
   ctx.lineTo(endX, endY);
+  ctx.stroke();
+  ctx.restore();
+};
+
+const drawCurveSkeleton = (ctx, curves, color, width, stroke) => {
+  const [startPoint] = curves[0];
+  const lineDashPattern = strokeSettings(stroke, width);
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.setLineDash(lineDashPattern);
+
+  ctx.beginPath();
+  ctx.moveTo(...startPoint);
+
+  for (const [, controlPoint, endPoint] of curves) {
+    ctx.quadraticCurveTo(...controlPoint, ...endPoint);
+  }
+
   ctx.stroke();
   ctx.restore();
 };

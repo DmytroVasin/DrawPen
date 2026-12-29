@@ -176,6 +176,24 @@ export const distanceBetweenPoints = (pointA, pointB) => {
   return Math.hypot(endX - startX, endY - startY)
 }
 
+export const getQuadraticCurvePoint = (startPoint, controlPoint, endPoint, t) => {
+  const oneMinusT = 1 - t;
+
+  return [
+    oneMinusT ** 2 * startPoint[0] + 2 * oneMinusT * t * controlPoint[0] + t ** 2 * endPoint[0],
+    oneMinusT ** 2 * startPoint[1] + 2 * oneMinusT * t * controlPoint[1] + t ** 2 * endPoint[1],
+  ];
+}
+
+export const getCubicCurvePoint = (startPoint, firstControlPoint, secondControlPoint, endPoint, t) => {
+  const oneMinusT = 1 - t;
+
+  return [
+    oneMinusT ** 3 * startPoint[0] + 3 * oneMinusT ** 2 * t * firstControlPoint[0] + 3 * oneMinusT * t ** 2 * secondControlPoint[0] + t ** 3 * endPoint[0],
+    oneMinusT ** 3 * startPoint[1] + 3 * oneMinusT ** 2 * t * firstControlPoint[1] + 3 * oneMinusT * t ** 2 * secondControlPoint[1] + t ** 3 * endPoint[1],
+  ];
+}
+
 // Reusable 2D canvas context used only for measuring text dimensions.
 let textMeasurementContext;
 
@@ -403,55 +421,6 @@ export const calcPointsArrow = (points, widthIndex) => {
   const figurePoints = [d1, d2, d3, d4, d5, d6].map(transformPoint)
 
   return figurePoints
-}
-
-export const calcSegmentsFlatArrow = (points, widthIndex) => {
-  const minArrowLength = 20;
-  const arrowSetup = [
-    { max_scale_length: 70,  max_head_len: 17, max_head_half: 8 },
-    { max_scale_length: 92,  max_head_len: 24, max_head_half: 11 },
-    { max_scale_length: 121, max_head_len: 33, max_head_half: 15 },
-    { max_scale_length: 150, max_head_len: 42, max_head_half: 19 },
-    { max_scale_length: 179, max_head_len: 51, max_head_half: 23 },
-  ]
-
-  const arrow = arrowSetup[widthIndex]
-
-  const [pointA, pointB] = points;
-  const [startX, startY] = pointA;
-  const [endX, endY] = pointB;
-
-  const diffX = endX - startX;
-  const diffY = endY - startY;
-  const rawLength = Math.hypot(diffX, diffY) || 1;
-
-  const cos = diffX / rawLength;
-  const sin = diffY / rawLength;
-
-  const length = Math.max(rawLength, minArrowLength);
-  const scaleFactor = Math.min(length / arrow.max_scale_length, 1)
-
-  const headLen = arrow.max_head_len * scaleFactor
-  const headHalf = arrow.max_head_half * scaleFactor
-  const headBaseX = length - headLen
-
-  function transformPoint([x, y]) {
-    return [
-      startX + x * cos - y * sin,
-      startY + x * sin + y * cos
-    ];
-  }
-
-  const shaftStart = transformPoint([0, 0]);
-  const tip        = transformPoint([length, 0]);
-  const headTop    = transformPoint([headBaseX, -headHalf]);
-  const headBottom = transformPoint([headBaseX, headHalf]);
-
-  return [
-    [shaftStart, tip],
-    [tip, headTop],
-    [tip, headBottom],
-  ];
 }
 
 export const getCornersWithMargin = (pointA, pointB) => {
