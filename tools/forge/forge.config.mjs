@@ -44,6 +44,7 @@ const signingConfig = isMasBuild
   };
 
 export default {
+  logger: { interactive: false },
   packagerConfig: {
     asar: true,
     executableName: process.platform === 'linux' ? packageJson.name : packageJson.productName,
