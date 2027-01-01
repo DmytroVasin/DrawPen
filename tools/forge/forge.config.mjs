@@ -6,6 +6,7 @@ const rootDir = process.cwd();
 
 const isMasBuild = process.argv.includes('--platform=mas');
 const isSigningEnabled = !process.argv.includes('--no-sign');
+const isWindowsArm = process.platform === 'win32' && process.arch === 'arm64';
 
 const isMasDistribution = process.env.npm_lifecycle_event === 'make:mas';
 const masProvisioningProfileKey = isMasDistribution ? 'APPLE_MAS_DISTRIBUTION_PROVISIONING_PROFILE' : 'APPLE_MAS_PROVISIONING_PROFILE';
@@ -71,7 +72,10 @@ export default {
       }
     },
     {
+      // Windows Arm64 only gets a ZIP: Squirrel's RELEASES and .nupkg have the same names for x64 and Arm64,
+      // and update.electronjs.org can't tell them apart: https://github.com/electron/update.electronjs.org/issues/107
       name: "@electron-forge/maker-squirrel",
+      enabled: !isWindowsArm,
       config: {
         setupIcon: path.join(rootDir, 'assets/build/icon.ico'),
         iconUrl: 'https://raw.githubusercontent.com/DmytroVasin/DrawPen/main/assets/build/icon.ico',
