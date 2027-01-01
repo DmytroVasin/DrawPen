@@ -65,6 +65,7 @@ const Settings = (config) => {
   const [analyticsEnabled, setAnalyticsEnabled] = useState(config.analytics_enabled);
   const [clearDrawingsOnHide, setClearDrawingsOnHide] = useState(config.clear_drawings_on_hide);
   const [disableToolbarInPointerMode, setDisableToolbarInPointerMode] = useState(config.disable_toolbar_in_pointer_mode);
+  const [toolbarStyle, setToolbarStyle] = useState(config.tool_bar_style);
   const [toolbarOrientation, setToolbarOrientation] = useState(config.tool_bar_orientation);
   const [screenshotDirectory, setScreenshotDirectory] = useState({ path: config.screenshot_directory, isDefault: config.screenshot_directory_is_default });
 
@@ -265,6 +266,13 @@ const Settings = (config) => {
     setAppIconColor(iconColor);
 
     window.electronAPI.setAppIconColor(iconColor);
+  }
+
+  const selectToolbarStyle = (event) => {
+    const toolbarStyle = event.target.value;
+    setToolbarStyle(toolbarStyle);
+
+    window.electronAPI.setToolbarStyle(toolbarStyle);
   }
 
   const selectToolbarOrientation = (event) => {
@@ -742,6 +750,29 @@ const Settings = (config) => {
                         <option value="default">Default</option>
                         <option value="white">White</option>
                         <option value="black">Black</option>
+                      </select>
+
+                      <div className="selectbar-arrow">
+                        <IoChevronDown className="icon" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="settings-item">
+                  <div className="settings-item-info">
+                    <div className="settings-item-title">Toolbar Style</div>
+                  </div>
+
+                  <div className="settings-item-control">
+                    <div className="selectbar-container">
+                      <select
+                        className="selectbar"
+                        value={toolbarStyle}
+                        onChange={selectToolbarStyle}
+                      >
+                        <option value="classic">Classic</option>
+                        <option value="compact">Compact</option>
                       </select>
 
                       <div className="selectbar-arrow">

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   invokeGetSettings:           () => ipcRenderer.invoke('get_settings'),
   invokeSetSettings:           (settings) => ipcRenderer.invoke('set_settings', settings),
   invokeCommitToolbarPosition: (position) => ipcRenderer.invoke('commit_toolbar_position', position),
+  invokeSetToolbarReversed:    (isReversed) => ipcRenderer.invoke('set_toolbar_reversed', isReversed),
   invokeSetFigures:            (figures) => ipcRenderer.invoke('set_figures', figures),
 
   // Main -> Renderer

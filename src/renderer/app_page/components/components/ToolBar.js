@@ -8,13 +8,13 @@ import {
   updateStoreDelay,
 } from "../constants.js";
 import {
-  snapToEdge,
   fitPositionToViewport,
-  getReversedOnDrag,
+  calculateToolbarPosition,
   humanizedShortcut,
 } from "../utils/toolbar.js";
 
 const ToolBar = ({
+  toolbarStyle,
   orientation,
   position,
   setPosition,
@@ -114,7 +114,7 @@ const ToolBar = ({
   const [shortcutHintRevealCount, setShortcutHintRevealCount] = useState(0);
 
   const tailRef = useRef(null);
-  const dragRef = useRef(null);
+  const dragStateRef = useRef(null);
   const shortcutHintTimerRef = useRef(null);
   const positionCommitTimeoutRef = useRef(null);
 
@@ -172,23 +172,29 @@ const ToolBar = ({
   }, [orientation]);
 
   const fitToolbarToViewport = useCallback(() => {
-    if (dragRef.current) return;
+    if (dragStateRef.current) return;
     if (!tailRef.current) return;
 
-    const tailSize = measureTail();
+    const tail = measureTail();
 
     setPosition((previous) => {
-      return fitPositionToViewport(previous, tailSize, isReversed, viewport);
+      return fitPositionToViewport({
+        position: previous,
+        tail,
+        isReversed,
+        toolbarStyle,
+        orientation,
+      }, viewport);
     });
-  }, [measureTail, isReversed, setPosition, viewport.width, viewport.height]);
+  }, [measureTail, toolbarStyle, orientation, isReversed, setPosition, viewport.width, viewport.height]);
 
   const onPointerDown = (event) => {
     if (event.button !== 0) return;
-    if (dragRef.current) return;
+    if (dragStateRef.current) return;
 
     clearTimeout(positionCommitTimeoutRef.current);
 
-    dragRef.current = {
+    dragStateRef.current = {
       pointerId: event.pointerId,
       offset: {
         x: event.clientX - position.x,
@@ -200,49 +206,45 @@ const ToolBar = ({
   };
 
   const onPointerMove = useCallback((event) => {
-    if (!dragRef.current) return;
+    if (!dragStateRef.current) return;
     if (!tailRef.current) return;
 
-    const drag = dragRef.current;
+    const currentDragState = dragStateRef.current;
+    if (currentDragState.pointerId !== event.pointerId) return;
 
-    if (drag.pointerId !== event.pointerId) return;
-
-    const newX = event.clientX - drag.offset.x;
-    const newY = event.clientY - drag.offset.y;
-    const nextPosition = snapToEdge(newX, newY, viewport);
-    const tailSize = measureTail();
+    const tail = measureTail();
 
     // Only a manual drag can change direction, using the currently visible panel size.
-    const nextIsReversed = getReversedOnDrag({
-      position: nextPosition,
-      isReversed: drag.isReversed,
-      orientation: orientation,
-      tail: tailSize,
+    const { position, offset, isReversed } = calculateToolbarPosition({
+      pointer: { x: event.clientX, y: event.clientY },
+      offset: currentDragState.offset,
+      isReversed: currentDragState.isReversed,
+      toolbarStyle,
+      orientation,
+      tail,
     }, viewport);
 
-    if (nextIsReversed !== drag.isReversed) {
-      handleChangeReversed(nextIsReversed);
+    if (isReversed !== currentDragState.isReversed) {
+      handleChangeReversed(isReversed);
     }
 
-    drag.position = nextPosition;
-    drag.isReversed = nextIsReversed;
-
-    setPosition(nextPosition);
-  }, [measureTail, orientation, handleChangeReversed, setPosition, viewport.width, viewport.height]);
+    dragStateRef.current = { ...currentDragState, position, offset, isReversed };
+    setPosition(position);
+  }, [measureTail, toolbarStyle, orientation, handleChangeReversed, setPosition, viewport.width, viewport.height]);
 
   const onPointerUp = useCallback((event) => {
-    if (!dragRef.current) return;
+    if (!dragStateRef.current) return;
 
-    const drag = dragRef.current;
+    const currentDragState = dragStateRef.current;
 
-    if (drag.pointerId !== event.pointerId) return;
+    if (currentDragState.pointerId !== event.pointerId) return;
 
-    dragRef.current = null;
+    dragStateRef.current = null;
 
     clearTimeout(positionCommitTimeoutRef.current);
     positionCommitTimeoutRef.current = null;
 
-    handlePositionCommit(drag.position);
+    handlePositionCommit(currentDragState.position);
   }, [handlePositionCommit]);
 
   useLayoutEffect(() => {
@@ -250,7 +252,7 @@ const ToolBar = ({
   }, [position.x, position.y, fitToolbarToViewport]);
 
   useEffect(() => {
-    if (dragRef.current) return;
+    if (dragStateRef.current) return;
 
     positionCommitTimeoutRef.current = setTimeout(() => {
       handlePositionCommit(position);
@@ -392,6 +394,7 @@ const ToolBar = ({
     <aside
       id="toolbar"
       className={`
+        toolbar--${toolbarStyle}
         toolbar--${orientation}
         ${toolbarSlide}
         ${isReversed ? "toolbar--reversed" : ""}
@@ -412,35 +415,62 @@ const ToolBar = ({
         </button>
       </div>
 
-      <div className="toolbar__mode-switcher">
-        <div className="toolbar__draglines" onPointerDown={onPointerDown}>
-          <div className="draglines">
-            <div />
-            <div />
-            <div />
-            <div />
-            <div />
-            <div />
-          </div>
-        </div>
+      {
+        toolbarStyle === "classic" && (
+          <div className="toolbar__mode-switcher">
+            <div className="toolbar__draglines toolbar__draglines--left" onPointerDown={onPointerDown}>
+              <div className="draglines">
+                <div />
+                <div />
+                <div />
+                <div />
+                <div />
+                <div />
+              </div>
+            </div>
 
-        <div className="toolbar__main-button">
-          <button tabIndex={-1} title="Pointer Mode" onClick={handleEnablePointerMode}>
-            <Icons.DrawModeEnabled />
-          </button>
-        </div>
+            <div className="toolbar__main-button">
+              <button tabIndex={-1} title="Pointer Mode" onClick={handleEnablePointerMode}>
+                <Icons.DrawModeEnabled />
+              </button>
+            </div>
 
-        <div className="toolbar__draglines" onPointerDown={onPointerDown}>
-          <div className="draglines">
-            <div />
-            <div />
-            <div />
-            <div />
-            <div />
-            <div />
+            <div className="toolbar__draglines toolbar__draglines--right" onPointerDown={onPointerDown}>
+              <div className="draglines">
+                <div />
+                <div />
+                <div />
+                <div />
+                <div />
+                <div />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        )
+      }
+
+      {
+        toolbarStyle === "compact" && (
+          <div className="toolbar__mode-switcher">
+            <div className="toolbar__draglines toolbar__draglines--compact" onPointerDown={onPointerDown}>
+              <div className="draglines">
+                <div />
+                <div />
+                <div />
+                <div />
+                <div />
+                <div />
+              </div>
+            </div>
+
+            <div className="toolbar__main-button toolbar__main-button--compact">
+              <button tabIndex={-1} title="Pointer Mode" onClick={handleEnablePointerMode}>
+                <Icons.DrawModeEnabled />
+              </button>
+            </div>
+          </div>
+        )
+      }
 
       <div className="toolbar__tail" ref={tailRef}>
 

@@ -1,0 +1,16 @@
+:root {
+  --toolbar-background-color: #FFFFFF;
+  --toolbar-border-color: #020202;
+
+  --toolbar-window-margin: 10px; // Matches with EXTENDED_TOOLBAR_WINDOW_MARGIN
+}
+
+html, body {
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+#root {
+  user-select: none;
+}

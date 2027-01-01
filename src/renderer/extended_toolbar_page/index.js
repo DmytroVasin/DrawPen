@@ -1,13 +1,15 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import Application from './components/Application';
+
 console.log('[DRAWPEN]: Extended toolbar page loading...');
 
-const toolbar = document.getElementById('toolbar');
-const closeAppButton = toolbar.querySelector('.toolbar__close');
-const switchToDrawButton = toolbar.querySelector('.toolbar__main-button button');
+const root = createRoot(document.getElementById('root'));
 
-closeAppButton.addEventListener('click', () => {
-  window.electronAPI.invokeCloseApp();
-});
+window.electronAPI.invokeGetSettings().then((settings) => {
+  console.log('[DRAWPEN]: Extended toolbar page settings: ', settings);
 
-switchToDrawButton.addEventListener('click', () => {
-  window.electronAPI.invokeDrawMode();
-});
+  root.render(
+    <Application {...settings} />
+  );
+})

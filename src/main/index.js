@@ -32,11 +32,16 @@ const KEY_Q                    = 'CmdOrCtrl+Q'
 const KEY_NULL                 = '[NULL]'
 
 const EXTENDED_TOOLBAR_WINDOW_MARGIN = 10
-const EXTENDED_TOOLBAR_MODE_SWITCHER_WIDTH = 80
-const EXTENDED_TOOLBAR_MODE_SWITCHER_HEIGHT = 72
-
-const EXTENDED_TOOLBAR_WINDOW_WIDTH  = EXTENDED_TOOLBAR_MODE_SWITCHER_WIDTH + EXTENDED_TOOLBAR_WINDOW_MARGIN * 2
-const EXTENDED_TOOLBAR_WINDOW_HEIGHT = EXTENDED_TOOLBAR_MODE_SWITCHER_HEIGHT + EXTENDED_TOOLBAR_WINDOW_MARGIN * 2
+const EXTENDED_TOOLBAR_SIZES = {
+  classic: {
+    horizontal: { width: 80, height: 72 },
+    vertical: { width: 80, height: 72 },
+  },
+  compact: {
+    horizontal: { width: 63, height: 44 },
+    vertical: { width: 44, height: 63 },
+  },
+}
 
 let lastShortcutTime = 0;
 const throttleDelay = 250;
@@ -87,6 +92,11 @@ const schema = {
   always_on_mode: {
     type: 'boolean',
     default: false
+  },
+  tool_bar_style: {
+    type: 'string',
+    enum: ['classic', 'compact'],
+    default: 'classic'
   },
   tool_bar_orientation: {
     type: 'string',
@@ -542,6 +552,17 @@ function createMainWindow() {
   rawLog('Main Window:', currentDisplay.workArea)
 }
 
+function getExtendedToolbarWindowSize() {
+  const toolbarStyle = store.get('tool_bar_style')
+  const orientation = store.get('tool_bar_orientation')
+  const { width, height } = EXTENDED_TOOLBAR_SIZES[toolbarStyle][orientation]
+
+  return {
+    width: width + EXTENDED_TOOLBAR_WINDOW_MARGIN * 2,
+    height: height + EXTENDED_TOOLBAR_WINDOW_MARGIN * 2,
+  }
+}
+
 function createExtendedToolbarWindow() {
   let hasDevTools = false
 
@@ -551,8 +572,7 @@ function createExtendedToolbarWindow() {
 
   extendedToolbarWindow = new BrowserWindow({
     show: false,
-    width: EXTENDED_TOOLBAR_WINDOW_WIDTH,
-    height: EXTENDED_TOOLBAR_WINDOW_HEIGHT,
+    ...getExtendedToolbarWindowSize(),
     transparent: true,
     backgroundColor: '#00000000', // 8-symbol ARGB
     resizable: false,
@@ -887,6 +907,7 @@ ipcMain.handle('get_settings', () => {
     whiteboard_style: store.get('whiteboard_style'),
     whiteboard_spacing: store.get('whiteboard_spacing'),
     show_tool_bar: store.get('show_tool_bar'),
+    tool_bar_style: store.get('tool_bar_style'),
     tool_bar_orientation: store.get('tool_bar_orientation'),
     tool_bar_reversed: store.get('tool_bar_reversed'),
     show_drawing_border: store.get('show_drawing_border'),
@@ -1069,6 +1090,7 @@ ipcMain.handle('get_configuration', () => {
     starts_hidden:                            store.get('starts_hidden'),
     clear_drawings_on_hide:                   store.get('clear_drawings_on_hide'),
     disable_toolbar_in_pointer_mode:          store.get('disable_toolbar_in_pointer_mode'),
+    tool_bar_style:                           store.get('tool_bar_style'),
     tool_bar_orientation:                     store.get('tool_bar_orientation'),
 
     tool_bar_show_brush:                      store.get('tool_bar_show_brush'),
@@ -1420,12 +1442,43 @@ ipcMain.handle('set_disable_toolbar_in_pointer_mode', (_event, value) => {
   return null
 });
 
+ipcMain.handle('set_toolbar_style', (_event, value) => {
+  rawLog('Setting toolbar style:', value)
+
+  flushExtendedToolbarPosition()
+  store.set('tool_bar_style', value)
+
+  extendedToolbarWindow.setBounds(getExtendedToolbarWindowSize())
+  extendedToolbarWindow.reload()
+  mainWindow.reload()
+
+  return null
+});
+
 ipcMain.handle('set_toolbar_orientation', (_event, value) => {
   rawLog('Setting toolbar orientation:', value)
 
+  flushExtendedToolbarPosition()
   store.set('tool_bar_orientation', value)
 
+  if (store.get('tool_bar_style') === 'compact') {
+    extendedToolbarWindow.setBounds(getExtendedToolbarWindowSize())
+    extendedToolbarWindow.reload()
+  }
+
   mainWindow.reload()
+
+  return null
+});
+
+ipcMain.handle('set_toolbar_reversed', (_event, value) => {
+  rawLog('Setting toolbar reversed:', value)
+
+  store.set('tool_bar_reversed', value)
+
+  if (store.get('tool_bar_style') === 'compact') {
+    extendedToolbarWindow.reload()
+  }
 
   return null
 });
@@ -1670,9 +1723,11 @@ function resetApp() {
 
     tray.setImage(getTrayIconPath())
 
+    extendedToolbarWindow.setBounds(getExtendedToolbarWindowSize())
     enablePointerMode()
 
     mainWindow.reload()
+    extendedToolbarWindow.reload()
     alwaysOnWindow.reload()
 
     if (settingsWindow) {

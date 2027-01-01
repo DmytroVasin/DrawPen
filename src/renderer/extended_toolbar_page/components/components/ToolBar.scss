@@ -1,0 +1,224 @@
+:root {
+  --toolbar-classic-width: 80px;
+  --toolbar-classic-height: 72px;
+  --toolbar-compact-width: 63px;
+  --toolbar-compact-height: 44px;
+  --toolbar-item-size: 32px;
+}
+
+// Reset button behavior
+#toolbar {
+  button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: inherit;
+
+    svg {
+      pointer-events: none;
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+#toolbar.toolbar--classic {
+  width: var(--toolbar-classic-width);
+  height: var(--toolbar-classic-height);
+
+  .toolbar__close button {
+    padding: 2px;
+  }
+
+  .toolbar__mode-switcher {
+    .toolbar__main-button {
+      padding: 10px 0;
+
+      svg {
+        width: 50px;
+        height: 50px;
+      }
+    }
+
+    .toolbar__draglines--left {
+      padding: 0 2px 0 6px;
+    }
+
+    .toolbar__draglines--right {
+      padding: 0 6px 0 2px;
+    }
+  }
+}
+
+#toolbar.toolbar--compact {
+  .toolbar__close button {
+    padding: 1px;
+  }
+
+  .toolbar__main-button--compact {
+    flex: none;
+
+    button {
+      width: var(--toolbar-item-size);
+      height: var(--toolbar-item-size);
+
+      svg {
+        width: 100%;
+        height: 100%;
+      }
+    }
+  }
+
+  .toolbar__draglines--compact {
+    flex: 0 0 14px;
+    justify-content: center;
+  }
+
+  &.toolbar--horizontal {
+    width: var(--toolbar-compact-width);
+    height: var(--toolbar-compact-height);
+
+    .toolbar__draglines--compact {
+      padding-left: 4px;
+      padding-right: 1px;
+    }
+
+    .toolbar__main-button--compact {
+      padding: 5px 10px 5px 0;
+    }
+
+    &.toolbar--reversed {
+      .toolbar__close {
+        left: auto;
+        right: -5px;
+      }
+
+      .toolbar__mode-switcher {
+        flex-direction: row-reverse;
+      }
+
+      .toolbar__draglines--compact {
+        padding-left: 1px;
+        padding-right: 4px;
+      }
+
+      .toolbar__main-button--compact {
+        padding: 5px 0 5px 10px;
+      }
+    }
+  }
+
+  &.toolbar--vertical {
+    width: var(--toolbar-compact-height);
+    height: var(--toolbar-compact-width);
+
+    .toolbar__mode-switcher {
+      flex-direction: column;
+    }
+
+    .toolbar__draglines--compact {
+      padding-top: 4px;
+      padding-bottom: 1px;
+
+      .draglines {
+        grid-template-columns: repeat(3, min-content);
+      }
+    }
+
+    .toolbar__main-button--compact {
+      padding: 0 5px 10px;
+    }
+
+    &.toolbar--reversed {
+      .toolbar__close {
+        top: auto;
+        bottom: -5px;
+      }
+
+      .toolbar__mode-switcher {
+        flex-direction: column-reverse;
+      }
+
+      .toolbar__draglines--compact {
+        padding-top: 1px;
+        padding-bottom: 4px;
+      }
+
+      .toolbar__main-button--compact {
+        padding: 10px 5px 0;
+      }
+    }
+  }
+}
+
+#toolbar {
+  position: absolute;
+  top: var(--toolbar-window-margin);
+  left: var(--toolbar-window-margin);
+
+  .toolbar__close,
+  .toolbar__main-button button {
+    -webkit-app-region: no-drag;  /* overlaps switcher */
+  }
+
+  .toolbar__close {
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    z-index: 1;
+    background-color: var(--toolbar-background-color);
+    border: 1px solid var(--toolbar-border-color);
+    border-radius: 15px;
+
+    button {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+
+      svg {
+        width: 12px;
+        height: 12px;
+      }
+    }
+  }
+
+  .toolbar__mode-switcher {
+    -webkit-app-region: drag;
+    display: flex;
+    border-radius: 10px;
+    background-color: var(--toolbar-background-color);
+    border: 1px solid var(--toolbar-border-color);
+
+    .toolbar__main-button {
+      display: flex;
+
+      button {
+        display: flex;
+        align-self: center;
+        cursor: pointer;
+      }
+    }
+
+    .toolbar__draglines {
+      display: flex;
+      align-items: center;
+      cursor: move;
+      touch-action: none;
+
+      .draglines {
+        display: grid;
+        gap: 2px;
+        grid-template-columns: repeat(2, min-content);
+
+        div {
+          width: 2px;
+          height: 2px;
+          border-radius: 50%;
+          background-color: var(--toolbar-border-color);
+        }
+      }
+    }
+  }
+}

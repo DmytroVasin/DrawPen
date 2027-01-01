@@ -2,9 +2,18 @@ import { toolbarViewportMargin } from "../constants.js";
 import { clamp } from "./general.js";
 
 const STICKY_DISTANCE = 15;
-
-const TOOLBAR_MODE_SWITCHER_WIDTH = 80;  // ToolBar.scss: 50px icon + two 14px drag handles + two 1px borders.
-const TOOLBAR_MODE_SWITCHER_HEIGHT = 72; // ToolBar.scss: 50px icon + 20px vertical padding + two 1px borders.
+const TOOLBAR_SIZES = {
+  classic: {
+    handleTravel: 0,
+    horizontal: { width: 80, height: 72 },
+    vertical: { width: 80, height: 72 },
+  },
+  compact: {
+    handleTravel: 39, // ToolBar.scss: 32px button + 10px button padding + 1px inner handle padding - 4px outer handle padding.
+    horizontal: { width: 63, height: 44 },
+    vertical: { width: 44, height: 63 },
+  },
+};
 
 const snapCoordinate = (value, minPosition, maxPosition) => {
   if (value < minPosition + STICKY_DISTANCE) return minPosition;
@@ -13,21 +22,18 @@ const snapCoordinate = (value, minPosition, maxPosition) => {
   return Math.trunc(value);
 };
 
-export const snapToEdge = (x, y, viewport) => {
-  const margin = toolbarViewportMargin;
-  const maxToolbarX = viewport.width - margin - TOOLBAR_MODE_SWITCHER_WIDTH;
-  const maxToolbarY = viewport.height - margin - TOOLBAR_MODE_SWITCHER_HEIGHT;
+const getMaxToolbarPosition = (viewport, toolbarStyle, orientation) => {
+  const { width, height } = TOOLBAR_SIZES[toolbarStyle][orientation];
 
   return {
-    x: snapCoordinate(x, margin, maxToolbarX),
-    y: snapCoordinate(y, margin, maxToolbarY),
+    x: viewport.width - toolbarViewportMargin - width,
+    y: viewport.height - toolbarViewportMargin - height,
   };
 };
 
-export const fitPositionToViewport = (position, tail, isReversed, viewport) => {
+export const fitPositionToViewport = ({ position, tail, isReversed, toolbarStyle, orientation }, viewport) => {
   const margin = toolbarViewportMargin;
-  const maxToolbarX = viewport.width - margin - TOOLBAR_MODE_SWITCHER_WIDTH;
-  const maxToolbarY = viewport.height - margin - TOOLBAR_MODE_SWITCHER_HEIGHT;
+  const { x: maxToolbarX, y: maxToolbarY } = getMaxToolbarPosition(viewport, toolbarStyle, orientation);
 
   const minX = margin + (isReversed ? tail.width : 0);
   const minY = margin + (isReversed ? tail.height : 0);
@@ -44,37 +50,52 @@ export const fitPositionToViewport = (position, tail, isReversed, viewport) => {
   };
 };
 
-export const getReversedOnDrag = ({
-  position,
+export const calculateToolbarPosition = ({
+  pointer,
+  offset,
   isReversed,
+  toolbarStyle,
   orientation,
   tail,
 }, viewport) => {
-  let coordinate
-  let toolbarLength
+  let axis
   let tailLength
-  let viewportLength
 
   if (orientation === 'horizontal') {
-    coordinate     = position['x'];
-    toolbarLength  = TOOLBAR_MODE_SWITCHER_WIDTH;
-    tailLength     = tail.width;
-    viewportLength = viewport.width;
+    axis       = 'x';
+    tailLength = tail.width;
   } else {
-    coordinate     = position['y'];
-    toolbarLength  = TOOLBAR_MODE_SWITCHER_HEIGHT;
-    tailLength     = tail.height;
-    viewportLength = viewport.height;
+    axis       = 'y';
+    tailLength = tail.height;
   }
 
-  const spaceBefore = coordinate - toolbarViewportMargin;
-  const spaceAfter = viewportLength - coordinate - toolbarLength - toolbarViewportMargin;
+  const margin = toolbarViewportMargin;
+  const max = getMaxToolbarPosition(viewport, toolbarStyle, orientation);
+  const position = {
+    x: snapCoordinate(pointer.x - offset.x, margin, max.x),
+    y: snapCoordinate(pointer.y - offset.y, margin, max.y),
+  };
 
-  if (spaceBefore < tailLength && spaceAfter < tailLength) return false; // Neither side fits the tail: use the default right/down direction.
-  if (spaceAfter < tailLength) return true; // Not enough space on the right/bottom: open left/up.
-  if (spaceBefore < tailLength) return false; // Not enough space on the left/top: open right/down.
+  const spaceBefore = position[axis] - margin;
+  const spaceAfter = max[axis] - position[axis];
 
-  return isReversed; // Both sides fit: keep the current direction.
+  if (isReversed && spaceBefore >= tailLength) return { position, offset, isReversed }; // The tail still fits on the left/top.
+  if (!isReversed && spaceAfter >= tailLength) return { position, offset, isReversed }; // The tail still fits on the right/bottom.
+
+  // Keep the grabbed point under the pointer when the handle changes sides.
+  const { handleTravel } = TOOLBAR_SIZES[toolbarStyle];
+  const mirroredOffset = offset[axis] + (isReversed ? -handleTravel : handleTravel);
+  const mirroredCoordinate = snapCoordinate(pointer[axis] - mirroredOffset, margin, max[axis]);
+
+  if (!isReversed && mirroredCoordinate - margin < tailLength) return { position, offset, isReversed }; // Neither side fits. Open right/down by default.
+
+  position[axis] = mirroredCoordinate;
+
+  return {
+    position,
+    offset: { ...offset, [axis]: mirroredOffset },
+    isReversed: !isReversed,
+  };
 };
 
 const humanizedKey = (key) => {

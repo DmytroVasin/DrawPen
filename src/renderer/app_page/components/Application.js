@@ -116,6 +116,7 @@ const Application = (settings) => {
   const initialPenSmoothing = settings.pen_smoothing
   const initialToolbarDefaultBrush = settings.tool_bar_default_brush
   const initialToolbarDefaultFigure = settings.tool_bar_default_figure
+  const initialToolbarStyle = settings.tool_bar_style
   const initialToolbarOrientation = settings.tool_bar_orientation
   const initialToolbarReversed = settings.tool_bar_reversed
   const initialToolbarCollapsed = settings.tool_bar_collapsed
@@ -2040,9 +2041,15 @@ const Application = (settings) => {
     });
   }, []);
 
+  const invokeSetToolbarReversed = (isReversed) => {
+    console.log('Renderer -> Main: Invoke Set Toolbar Reversed');
+
+    window.electronAPI.invokeSetToolbarReversed(isReversed);
+  };
+
   const handleChangeToolbarReversed = (isReversed) => {
     setToolbarReversed(isReversed);
-    invokeSetSettings({ tool_bar_reversed: isReversed });
+    invokeSetToolbarReversed(isReversed);
   };
 
   const handleChangeWhiteboardTheme = (theme) => {
@@ -2262,6 +2269,7 @@ const Application = (settings) => {
       {
         showToolbar &&
           <ToolBar
+            toolbarStyle={initialToolbarStyle}
             orientation={initialToolbarOrientation}
             position={toolbarPosition}
             setPosition={setToolbarPosition}

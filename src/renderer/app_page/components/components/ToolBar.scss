@@ -1,5 +1,11 @@
 :root {
-  --toolbar-thickness: 44px;
+  --toolbar-classic-width: 80px;
+  --toolbar-classic-height: 72px;
+  --toolbar-compact-width: 63px;
+  --toolbar-compact-height: 44px;
+  --toolbar-panel-size: 44px;
+  --toolbar-icon-size: 20px;
+  --toolbar-item-content-size: 26px;
   --toolbar-item-size: 32px; // 26px content + 4px padding + 2px border.
   --toolbar-separator-size: 1px;
   --toolbar-spacing: 5px;
@@ -51,6 +57,144 @@
   }
 }
 
+#toolbar.toolbar--classic {
+  width: var(--toolbar-classic-width);
+  height: var(--toolbar-classic-height);
+
+  .toolbar__close button {
+    padding: 2px;
+  }
+
+  .toolbar__mode-switcher {
+    border-radius: 10px;
+
+    .toolbar__main-button {
+      padding: 10px 0;
+
+      svg {
+        width: 50px;
+        height: 50px;
+      }
+    }
+
+    .toolbar__draglines--left {
+      padding: 0 2px 0 6px;
+    }
+
+    .toolbar__draglines--right {
+      padding: 0 6px 0 2px;
+    }
+  }
+}
+
+#toolbar.toolbar--compact {
+  .toolbar__close button {
+    padding: 1px;
+  }
+
+  .toolbar__main-button--compact {
+    flex: none;
+
+    button {
+      width: var(--toolbar-item-size);
+      height: var(--toolbar-item-size);
+
+      svg {
+        width: 100%;
+        height: 100%;
+      }
+    }
+  }
+
+  .toolbar__draglines--compact {
+    flex: 0 0 14px;
+    justify-content: center;
+  }
+
+  &.toolbar--horizontal {
+    width: var(--toolbar-compact-width);
+    height: var(--toolbar-compact-height);
+
+    .toolbar__mode-switcher {
+      border-radius: 10px 0 0 10px;
+    }
+
+    .toolbar__draglines--compact {
+      padding-left: 4px;
+      padding-right: 1px;
+    }
+
+    .toolbar__main-button--compact {
+      padding: 5px 10px 5px 0;
+    }
+
+    &.toolbar--reversed {
+      .toolbar__close {
+        left: auto;
+        right: -5px;
+      }
+
+      .toolbar__mode-switcher {
+        flex-direction: row-reverse;
+        border-radius: 0 10px 10px 0;
+      }
+
+      .toolbar__draglines--compact {
+        padding-left: 1px;
+        padding-right: 4px;
+      }
+
+      .toolbar__main-button--compact {
+        padding: 5px 0 5px 10px;
+      }
+    }
+  }
+
+  &.toolbar--vertical {
+    width: var(--toolbar-compact-height);
+    height: var(--toolbar-compact-width);
+
+    .toolbar__mode-switcher {
+      flex-direction: column;
+      border-radius: 10px 10px 0 0;
+    }
+
+    .toolbar__draglines--compact {
+      padding-top: 4px;
+      padding-bottom: 1px;
+
+      .draglines {
+        grid-template-columns: repeat(3, min-content);
+      }
+    }
+
+    .toolbar__main-button--compact {
+      padding: 0 5px 10px;
+    }
+
+    &.toolbar--reversed {
+      .toolbar__close {
+        top: auto;
+        bottom: -5px;
+      }
+
+      .toolbar__mode-switcher {
+        flex-direction: column-reverse;
+        border-radius: 0 0 10px 10px;
+      }
+
+      .toolbar__draglines--compact {
+        padding-top: 1px;
+        padding-bottom: 4px;
+      }
+
+      .toolbar__main-button--compact {
+        padding: 10px 5px 0;
+      }
+    }
+  }
+}
+
 #toolbar {
   position: absolute;
   top: var(--border-size);
@@ -67,7 +211,6 @@
 
     button {
       display: flex;
-      padding: 2px;
       justify-content: center;
       align-items: center;
 
@@ -81,36 +224,27 @@
   .toolbar__mode-switcher {
     display: flex;
     background-color: var(--toolbar-background-color);
-    border-radius: 10px;
     border: 1px solid var(--toolbar-border-color);
 
     .toolbar__main-button {
       display: flex;
-      padding: 10px 0;
 
       button {
         display: flex;
         align-self: center;
         cursor: pointer;
-
-        svg {
-          width: 50px;
-          height: 50px;
-        }
       }
     }
 
     .toolbar__draglines {
       display: flex;
-      padding: 0 4px;
       align-items: center;
       cursor: move;
       touch-action: none;
 
       .draglines {
         display: grid;
-        row-gap: 2px;
-        column-gap: 2px;
+        gap: 2px;
         grid-template-columns: repeat(2, min-content);
 
         div {
@@ -191,8 +325,8 @@
 
           button {
             svg {
-              width: 20px;
-              height: 20px;
+              width: var(--toolbar-icon-size);
+              height: var(--toolbar-icon-size);
             }
           }
 
@@ -388,13 +522,13 @@
   }
 
   .toolbar__slider {
-    height: var(--toolbar-thickness);
+    height: var(--toolbar-panel-size);
     border-radius: 0 10px 10px 0;
   }
 
   .toolbar__container {
     width: var(--toolbar-width--full);
-    height: var(--toolbar-thickness);
+    height: var(--toolbar-panel-size);
     border-top: 1px solid var(--toolbar-border-color);
     border-bottom: 1px solid var(--toolbar-border-color);
     transition: width var(--toolbar-switch-duration);
@@ -443,8 +577,8 @@
       flex-direction: row;
 
       li {
-        width: 26px;
-        height: 26px;
+        width: var(--toolbar-item-content-size);
+        height: var(--toolbar-item-content-size);
 
         &.cross-line {
           width: 1px;
@@ -517,7 +651,7 @@
   }
 
   .toolbar__slider {
-    width: var(--toolbar-thickness);
+    width: var(--toolbar-panel-size);
     border-radius: 0 0 10px 10px;
 
     svg {
@@ -526,7 +660,7 @@
   }
 
   .toolbar__container {
-    width: var(--toolbar-thickness);
+    width: var(--toolbar-panel-size);
     height: var(--toolbar-width--full);
     border-left: 1px solid var(--toolbar-border-color);
     border-right: 1px solid var(--toolbar-border-color);
@@ -581,8 +715,8 @@
       flex-direction: column;
 
       li {
-        width: 26px;
-        height: 26px;
+        width: var(--toolbar-item-content-size);
+        height: var(--toolbar-item-content-size);
 
         &.cross-line {
           width: 20px;
