@@ -96,9 +96,6 @@ jobs:
     name: Build for Windows
 
     strategy:
-      fail-fast: false
-      # Arm64 runs after x64, so that both don't create the draft release at the same moment
-      max-parallel: 1
       matrix:
         os: [windows-2022, windows-11-arm]
 
