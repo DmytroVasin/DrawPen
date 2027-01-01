@@ -406,8 +406,8 @@ const ToolBar = ({
         '--toolbar-min-items-amount': colorList.length,
       }}
     >
-      <div className="toolbar__close">
-        <button tabIndex={-1} onClick={handleCloseToolBar}>
+      <div className="toolbar__close" onClick={handleCloseToolBar}>
+        <button tabIndex={-1}>
           <Icons.Close size={16} />
         </button>
       </div>

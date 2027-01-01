@@ -198,7 +198,7 @@ const schema = {
   },
   tool_bar_show_clear_desk: {
     type: 'boolean',
-    default: true
+    default: false
   },
   active_monitor_id: { // show on what monitor we renderED draw window last time
     type: 'number',
